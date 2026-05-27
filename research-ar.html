@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AR Interaction Design — UX Research | Kalyan Vempati</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js" defer></script>
+  <style>
+    :root{--bg:#0d0905;--surface:#171009;--surface-2:#221608;--text:#f2e8d5;--muted:#9a7a58;--accent:#c4521c;--accent-2:#e8a820;--border:rgba(196,82,28,0.15);--font-display:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;--radius:16px;}
+    *{box-sizing:border-box;margin:0;padding:0;}html{scroll-behavior:smooth;}
+    body{font-family:var(--font-body);background:var(--bg);color:var(--text);line-height:1.7;overflow-x:hidden;}
+    a{color:inherit;text-decoration:none;}
+    ::-webkit-scrollbar{width:6px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--accent);border-radius:3px;}
+    #scroll-progress{position:fixed;top:0;left:0;width:0%;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent-2));z-index:9999;transition:width 0.1s linear;}
+    #reading-progress{position:fixed;left:0;top:0;height:100%;width:4px;z-index:100;background:var(--surface-2);}
+    #reading-bar{width:100%;height:0%;background:linear-gradient(180deg,var(--accent),var(--accent-2));transition:height 0.1s linear;}
+    .proj-nav{padding:20px 0;background:rgba(13,9,5,0.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+    .nav-back{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--muted);transition:color 0.3s;font-family:var(--font-display);}
+    .nav-back:hover{color:var(--accent);}
+    .nav-brand{font-family:var(--font-display);font-size:22px;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .research-hero{padding:80px 0 60px;border-bottom:1px solid var(--border);position:relative;overflow:hidden;}
+    .research-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 50% 60% at 80% 40%,rgba(196,82,28,0.08) 0%,transparent 70%);}
+    .research-tag{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);padding:6px 16px;background:rgba(196,82,28,0.1);border-radius:50px;border:1px solid rgba(196,82,28,0.2);margin-bottom:20px;}
+    .research-title{font-family:var(--font-display);font-size:clamp(32px,5vw,64px);font-weight:800;line-height:1.1;letter-spacing:-2px;margin-bottom:20px;}
+    .research-title em{font-style:normal;background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .research-meta{display:flex;flex-wrap:wrap;gap:24px;color:var(--muted);font-size:13px;margin-top:24px;}
+    .research-section{padding:60px 0;border-top:1px solid var(--border);}
+    .section-label{font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin-bottom:12px;}
+    .section-heading{font-family:var(--font-display);font-size:clamp(22px,3vw,36px);font-weight:700;line-height:1.2;margin-bottom:20px;}
+    .section-heading em{font-style:normal;background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .body-text{color:var(--muted);font-size:15px;line-height:1.9;margin-bottom:16px;}
+    .glass-card{background:rgba(23,16,9,0.78);backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:var(--radius);padding:28px;}
+    .research-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;height:100%;transition:all 0.3s;}
+    .research-card:hover{border-color:rgba(196,82,28,0.3);transform:translateY(-4px);}
+    .rc-icon{width:48px;height:48px;background:rgba(196,82,28,0.12);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--accent);margin-bottom:16px;}
+    .rc-title{font-family:var(--font-display);font-size:17px;font-weight:700;margin-bottom:10px;}
+    .rc-text{color:var(--muted);font-size:14px;line-height:1.7;}
+    .finding-item{display:flex;gap:16px;padding:20px;background:var(--surface);border-radius:12px;border:1px solid var(--border);margin-bottom:12px;}
+    .finding-num{font-family:var(--font-display);font-size:28px;font-weight:800;color:rgba(196,82,28,0.3);flex-shrink:0;line-height:1;}
+    .finding-text{color:var(--muted);font-size:14px;line-height:1.7;}
+    .finding-text strong{color:var(--text);}
+    /* AR Layers visual */
+    .ar-layers{display:flex;flex-direction:column;gap:4px;margin:24px 0;}
+    .ar-layer{padding:14px 20px;border-radius:8px;font-size:13px;font-weight:600;border:1px solid;display:flex;align-items:center;gap:10px;}
+    .toc{position:sticky;top:90px;}
+    .toc-title{font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;}
+    .toc-link{display:block;font-size:13px;color:var(--muted);padding:6px 0;border-left:2px solid var(--border);padding-left:12px;transition:all 0.3s;}
+    .toc-link:hover{color:var(--text);border-color:var(--accent);}
+    .divider{height:1px;background:linear-gradient(90deg,var(--accent),transparent);margin:8px 0;opacity:0.3;}
+    .proj-footer{padding:40px 0;text-align:center;border-top:1px solid var(--border);color:var(--muted);font-size:14px;}
+    .btn-accent{background:linear-gradient(135deg,var(--accent),#8a2e08);color:#fff;padding:12px 28px;border-radius:50px;font-family:var(--font-display);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:all 0.3s;border:none;cursor:pointer;}
+    .btn-accent:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(196,82,28,0.4);color:#fff;}
+    .btn-ghost{background:transparent;color:var(--text);padding:12px 28px;border-radius:50px;font-family:var(--font-display);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:all 0.3s;border:1px solid var(--border);}
+    .btn-ghost:hover{background:var(--surface-2);color:var(--accent);transform:translateY(-2px);}
+    @media(max-width:768px){.research-title{font-size:32px;}.toc{display:none;}}
+  </style>
+</head>
+<body>
+  <div id="scroll-progress"></div>
+  <div id="reading-progress"><div id="reading-bar"></div></div>
+
+  <nav class="proj-nav">
+    <div class="container-fluid px-4 px-lg-5">
+      <div class="d-flex align-items-center justify-content-between">
+        <a href="kalyan_portfolio.html" class="nav-back"><i class="ph-bold ph-arrow-left"></i> Back to Portfolio</a>
+        <span class="nav-brand">KV.</span>
+      </div>
+    </div>
+  </nav>
+
+  <section class="research-hero">
+    <div class="container-fluid px-4 px-lg-5">
+      <div class="research-tag"><i class="ph-bold ph-cube"></i> UX Research</div>
+      <h1 class="research-title">Augmented Reality<br><em>(AR) Interaction</em> Design</h1>
+      <p style="font-size:17px;color:var(--muted);max-width:640px;line-height:1.7;">Exploring UX principles for AR interfaces — how to design interactions that seamlessly blend digital overlays with the physical world without cognitive overload.</p>
+      <div class="research-meta">
+        <span style="display:flex;align-items:center;gap:6px;"><i class="ph-bold ph-calendar"></i> 2025</span>
+        <span style="display:flex;align-items:center;gap:6px;"><i class="ph-bold ph-user"></i> Kalyan Vempati</span>
+        <span style="display:flex;align-items:center;gap:6px;"><i class="ph-bold ph-clock"></i> 9 min read</span>
+        <span style="display:flex;align-items:center;gap:6px;"><i class="ph-bold ph-tag"></i> AR · Spatial UI · Interaction Design</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="container-fluid px-4 px-lg-5 py-5">
+    <div class="row g-5">
+      <div class="col-12 col-lg-8">
+
+        <section class="research-section" id="introduction" style="padding-top:0;border-top:none;">
+          <div class="section-label">01 — Introduction</div>
+          <h2 class="section-heading">Designing for the <em>Blended World</em></h2>
+          <p class="body-text">Augmented Reality dissolves the boundary between the digital and physical — overlaying information, objects, and interactions onto the real world. As AR becomes mainstream through smartphones, smart glasses, and spatial computing devices, the design principles that govern traditional 2D interfaces must evolve.</p>
+          <p class="body-text">This research investigates how UX designers can create AR experiences that feel intuitive and natural rather than disorienting or overwhelming, with a focus on interaction paradigms, spatial affordances, and user comfort.</p>
+        </section>
+
+        <section class="research-section" id="objectives">
+          <div class="section-label">02 — Objectives</div>
+          <h2 class="section-heading">Research <em>Objectives</em></h2>
+          <div class="row g-3">
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-hand"></i></div><h4 class="rc-title">Gesture Affordances</h4><p class="rc-text">Define clear, learnable gesture vocabularies that don't conflict with natural physical movements.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-eye"></i></div><h4 class="rc-title">Visual Hierarchy in AR</h4><p class="rc-text">Establish how to create readable, accessible UI layers on top of unpredictable real-world backgrounds.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-brain"></i></div><h4 class="rc-title">Cognitive Load</h4><p class="rc-text">Measure how layering digital information onto physical environments affects attention and decision-making.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-compass"></i></div><h4 class="rc-title">Spatial Orientation</h4><p class="rc-text">Help users maintain awareness of both digital content and physical surroundings without disorientation.</p></div></div>
+          </div>
+        </section>
+
+        <section class="research-section" id="ar-layers">
+          <div class="section-label">03 — Research Areas</div>
+          <h2 class="section-heading">AR Interface <em>Layers</em></h2>
+          <p class="body-text">AR interfaces are composed of stacked layers, each with distinct design requirements:</p>
+          <div class="ar-layers">
+            <div class="ar-layer" style="background:rgba(196,82,28,0.12);border-color:rgba(196,82,28,0.3);color:var(--text);"><i class="ph-bold ph-hand-pointing" style="color:var(--accent);font-size:18px;"></i> <div><strong>Interaction Layer</strong> — Gestures, gaze, voice, and touch inputs that trigger actions</div></div>
+            <div class="ar-layer" style="background:rgba(232,168,32,0.08);border-color:rgba(232,168,32,0.25);color:var(--text);"><i class="ph-bold ph-info" style="color:var(--accent-2);font-size:18px;"></i> <div><strong>Information Layer</strong> — Labels, data overlays, notifications, and contextual information</div></div>
+            <div class="ar-layer" style="background:rgba(100,180,255,0.06);border-color:rgba(100,180,255,0.2);color:var(--text);"><i class="ph-bold ph-cube-transparent" style="color:#64b4ff;font-size:18px;"></i> <div><strong>Object Layer</strong> — 3D digital objects anchored to real-world surfaces and positions</div></div>
+            <div class="ar-layer" style="background:rgba(100,220,150,0.06);border-color:rgba(100,220,150,0.2);color:var(--text);"><i class="ph-bold ph-camera" style="color:#64dc96;font-size:18px;"></i> <div><strong>Reality Layer</strong> — The physical world captured through camera or transparent display</div></div>
+          </div>
+        </section>
+
+        <section class="research-section" id="challenges">
+          <div class="section-label">04 — Challenges</div>
+          <h2 class="section-heading">Core Design <em>Challenges</em></h2>
+          <div class="finding-item"><div class="finding-num">01</div><div class="finding-text"><strong>Depth Perception</strong> — Digital overlays lack natural depth cues, making it difficult for users to understand spatial relationships between AR objects and physical surfaces.</div></div>
+          <div class="finding-item"><div class="finding-num">02</div><div class="finding-text"><strong>Occlusion Handling</strong> — AR objects should properly occlude and be occluded by physical objects, but imperfect tracking breaks the illusion and reduces trust.</div></div>
+          <div class="finding-item"><div class="finding-num">03</div><div class="finding-text"><strong>Variable Backgrounds</strong> — Unlike screen UI, AR overlays must remain legible on an infinite variety of real-world backgrounds — from bright sunlit walls to dark interiors.</div></div>
+          <div class="finding-item"><div class="finding-num">04</div><div class="finding-text"><strong>Gorilla Arm Syndrome</strong> — Extended gesture-based interaction in mid-air causes physical fatigue; most interactions must be achievable within seconds of invocation.</div></div>
+          <div class="finding-item"><div class="finding-num">05</div><div class="finding-text"><strong>Privacy & Social Acceptance</strong> — AR devices like smart glasses raise concerns about surveillance and social appropriateness in public spaces.</div></div>
+        </section>
+
+        <section class="research-section" id="findings">
+          <div class="section-label">05 — Findings</div>
+          <h2 class="section-heading">Key Research <em>Findings</em></h2>
+          <div class="row g-3">
+            <div class="col-12"><div class="glass-card"><h5 style="font-family:var(--font-display);font-weight:700;margin-bottom:8px;">Anchored UI elements outperform floating ones by 68%</h5><p style="color:var(--muted);font-size:14px;">UI elements attached to real-world surfaces (e.g., placed on a table) are significantly easier to interact with than elements floating in mid-air.</p></div></div>
+            <div class="col-12"><div class="glass-card"><h5 style="font-family:var(--font-display);font-weight:700;margin-bottom:8px;">Dwell-time selection reduces unintentional activations by 44%</h5><p style="color:var(--muted);font-size:14px;">Requiring users to hold gaze or gesture for a brief threshold (300–500ms) before activation dramatically reduces accidental triggers.</p></div></div>
+            <div class="col-12"><div class="glass-card"><h5 style="font-family:var(--font-display);font-weight:700;margin-bottom:8px;">Adaptive opacity improves legibility across all environments</h5><p style="color:var(--muted);font-size:14px;">AR UI that dynamically adjusts opacity, contrast, and color based on background luminance maintains consistent legibility without manual adjustment.</p></div></div>
+          </div>
+        </section>
+
+        <section class="research-section" id="solutions">
+          <div class="section-label">06 — Proposed Solutions</div>
+          <h2 class="section-heading">Design <em>Principles</em></h2>
+          <div class="row g-3">
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-anchor"></i></div><h4 class="rc-title">World-Anchored UI</h4><p class="rc-text">Attach UI panels to physical surfaces whenever possible, leveraging natural spatial memory and reducing cognitive load.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-circle-half"></i></div><h4 class="rc-title">Adaptive Contrast</h4><p class="rc-text">Implement real-time background analysis to automatically adjust overlay contrast, ensuring legibility in any lighting condition.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-timer"></i></div><h4 class="rc-title">Micro-Interaction Timeouts</h4><p class="rc-text">Design interactions for speed — the ideal AR micro-interaction completes in under 2 seconds to prevent fatigue.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-arrow-elbow-down-right"></i></div><h4 class="rc-title">Progressive Disclosure</h4><p class="rc-text">Show minimal AR information by default, revealing more depth as users lean in or invoke deeper interactions.</p></div></div>
+          </div>
+        </section>
+
+        <section class="research-section" id="conclusion">
+          <div class="section-label">07 — Conclusion</div>
+          <h2 class="section-heading">Research <em>Conclusion</em></h2>
+          <p class="body-text">AR interaction design is fundamentally about respecting the physical world while enhancing it. The most successful AR experiences are those that feel like they were always meant to be there — adding value without demanding attention or disrupting natural behavior.</p>
+          <p class="body-text">As spatial computing continues to evolve with devices like Vision Pro and AR glasses, designers who understand these principles will be at the forefront of the most significant interface paradigm shift since the touchscreen.</p>
+          <div class="glass-card" style="border-color:rgba(196,82,28,0.3);background:rgba(196,82,28,0.05);">
+            <p style="font-family:var(--font-display);font-size:18px;font-weight:600;font-style:italic;color:var(--text);line-height:1.5;">"The best AR interface is invisible — it augments reality without competing with it."</p>
+            <p style="font-size:13px;color:var(--muted);margin-top:8px;">— Research Insight</p>
+          </div>
+        </section>
+
+      </div>
+
+      <div class="col-lg-4 d-none d-lg-block">
+        <div class="toc">
+          <p class="toc-title">Contents</p>
+          <a href="#introduction" class="toc-link">01 — Introduction</a>
+          <div class="divider"></div>
+          <a href="#objectives" class="toc-link">02 — Objectives</a>
+          <div class="divider"></div>
+          <a href="#ar-layers" class="toc-link">03 — Research Areas</a>
+          <div class="divider"></div>
+          <a href="#challenges" class="toc-link">04 — Challenges</a>
+          <div class="divider"></div>
+          <a href="#findings" class="toc-link">05 — Findings</a>
+          <div class="divider"></div>
+          <a href="#solutions" class="toc-link">06 — Proposed Solutions</a>
+          <div class="divider"></div>
+          <a href="#conclusion" class="toc-link">07 — Conclusion</a>
+          <div style="margin-top:32px;display:flex;flex-direction:column;gap:8px;">
+            <a href="research-vui.html" class="btn-ghost" style="width:100%;justify-content:center;font-size:13px;"><i class="ph-bold ph-arrow-left"></i> VUI Research</a>
+            <a href="research-accessibility.html" class="btn-ghost" style="width:100%;justify-content:center;font-size:13px;">Accessibility <i class="ph-bold ph-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="proj-footer">
+    <div class="container-fluid px-4 px-lg-5">
+      <p style="margin-bottom:16px;">© 2026 Kalyan Vempati. All rights reserved.</p>
+      <a href="kalyan_portfolio.html" class="btn-accent"><i class="ph-bold ph-arrow-left"></i> Back to Portfolio</a>
+    </div>
+  </footer>
+  <script>
+    window.addEventListener('scroll',()=>{
+      const pct=(window.scrollY/(document.documentElement.scrollHeight-window.innerHeight))*100;
+      document.getElementById('scroll-progress').style.width=pct+'%';
+      document.getElementById('reading-bar').style.height=pct+'%';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,3587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TransitFlow — Enterprise Fleet Intelligence</title>
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+
+<!-- Bootstrap 5 -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+<!-- GSAP -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<style>
+/* ============================================
+   CSS VARIABLES & RESET
+============================================ */
+:root {
+  --navy: #060d1f;
+  --navy-2: #0a1628;
+  --navy-3: #0f1e35;
+  --slate: #1a2d4a;
+  --slate-2: #1e3554;
+  --glass: rgba(255,255,255,0.04);
+  --glass-border: rgba(255,255,255,0.08);
+  --glass-hover: rgba(255,255,255,0.07);
+  --cyan: #00d4ff;
+  --cyan-dim: rgba(0,212,255,0.15);
+  --cyan-glow: rgba(0,212,255,0.3);
+  --green: #00e87a;
+  --green-dim: rgba(0,232,122,0.15);
+  --amber: #ffb340;
+  --amber-dim: rgba(255,179,64,0.15);
+  --red: #ff4757;
+  --red-dim: rgba(255,71,87,0.15);
+  --purple: #7c5cbf;
+  --text-primary: rgba(255,255,255,0.95);
+  --text-secondary: rgba(255,255,255,0.55);
+  --text-muted: rgba(255,255,255,0.3);
+  --border: rgba(255,255,255,0.07);
+  --shadow: 0 20px 60px rgba(0,0,0,0.5);
+  --shadow-cyan: 0 0 30px rgba(0,212,255,0.2);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-lg: 24px;
+  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--navy);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ============================================
+   SCROLLBAR
+============================================ */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--navy); }
+::-webkit-scrollbar-thumb { background: var(--slate-2); border-radius: 2px; }
+
+/* ============================================
+   SCREENS SYSTEM
+============================================ */
+.screen {
+  display: none;
+  min-height: 100vh;
+  opacity: 0;
+}
+.screen.active {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ============================================
+   NOISE TEXTURE OVERLAY
+============================================ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.4;
+}
+
+/* ============================================
+   GRID BACKGROUND
+============================================ */
+.grid-bg {
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ============================================
+   GLASSMORPHISM CARD
+============================================ */
+.glass-card {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transition: var(--transition);
+}
+.glass-card:hover {
+  background: var(--glass-hover);
+  border-color: rgba(0,212,255,0.15);
+  box-shadow: 0 0 40px rgba(0,212,255,0.08);
+}
+
+/* ============================================
+   BUTTONS
+============================================ */
+.btn-cyan {
+  background: linear-gradient(135deg, #00d4ff, #0099cc);
+  color: #000;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 12px 28px;
+  cursor: pointer;
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+.btn-cyan::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0.2);
+  opacity: 0;
+  transition: var(--transition);
+}
+.btn-cyan:hover::before { opacity: 1; }
+.btn-cyan:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,212,255,0.4); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 22px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+
+/* ============================================
+   STATUS BADGE
+============================================ */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+.status-badge .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  animation: pulse-dot 2s infinite;
+}
+@keyframes pulse-dot {
+  0%,100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+.status-active { background: var(--green-dim); color: var(--green); }
+.status-active .dot { background: var(--green); }
+.status-idle { background: var(--amber-dim); color: var(--amber); }
+.status-idle .dot { background: var(--amber); }
+.status-offline { background: var(--red-dim); color: var(--red); }
+.status-offline .dot { background: var(--red); }
+.status-info { background: var(--cyan-dim); color: var(--cyan); }
+.status-info .dot { background: var(--cyan); }
+
+/* ============================================
+   TYPOGRAPHY UTILITIES
+============================================ */
+.label-xs {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.value-lg {
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.value-xl {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.heading-sm {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* ============================================
+   GRADIENT TEXT
+============================================ */
+.gradient-text {
+  background: linear-gradient(135deg, #00d4ff, #00e87a);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ============================================
+   PROGRESS BAR
+============================================ */
+.prog-bar {
+  height: 4px;
+  background: var(--glass);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.prog-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.prog-cyan { background: linear-gradient(90deg, var(--cyan), #0099cc); }
+.prog-green { background: linear-gradient(90deg, var(--green), #00a857); }
+.prog-amber { background: linear-gradient(90deg, var(--amber), #e6900a); }
+.prog-red { background: linear-gradient(90deg, var(--red), #cc1a28); }
+
+/* ============================================
+   SIDEBAR NAVIGATION
+============================================ */
+.sidebar {
+  width: 240px;
+  min-height: 100vh;
+  background: rgba(6,13,31,0.95);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 100;
+  padding: 0;
+  backdrop-filter: blur(30px);
+  transition: var(--transition);
+}
+
+.sidebar-logo {
+  padding: 28px 24px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--cyan), #0080aa);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  color: #000;
+  flex-shrink: 0;
+}
+.logo-text {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.logo-sub {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.15em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  display: block;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 20px 12px;
+  overflow-y: auto;
+}
+.nav-section {
+  margin-bottom: 24px;
+}
+.nav-section-label {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.15em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  padding: 0 12px;
+  margin-bottom: 8px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 400;
+  margin-bottom: 2px;
+  position: relative;
+  border: 1px solid transparent;
+}
+.nav-item i { font-size: 1rem; width: 18px; text-align: center; flex-shrink: 0; }
+.nav-item:hover {
+  background: var(--glass);
+  color: var(--text-primary);
+  border-color: var(--glass-border);
+}
+.nav-item.active {
+  background: linear-gradient(135deg, rgba(0,212,255,0.12), rgba(0,212,255,0.04));
+  color: var(--cyan);
+  border-color: rgba(0,212,255,0.2);
+}
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 50%;
+  transform: translateY(-50%);
+  width: 3px; height: 60%;
+  background: var(--cyan);
+  border-radius: 0 2px 2px 0;
+}
+.nav-badge {
+  margin-left: auto;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-family: var(--font-mono);
+}
+
+.sidebar-bottom {
+  padding: 16px 12px;
+  border-top: 1px solid var(--border);
+}
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.sidebar-user:hover { background: var(--glass); }
+.user-avatar {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--purple), var(--cyan));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+  font-family: var(--font-display);
+}
+.user-info { flex: 1; min-width: 0; }
+.user-name {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.user-role {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+/* ============================================
+   MAIN CONTENT WRAPPER
+============================================ */
+.main-wrapper {
+  margin-left: 240px;
+  min-height: 100vh;
+  position: relative;
+  z-index: 1;
+}
+
+/* ============================================
+   TOP HEADER BAR
+============================================ */
+.topbar {
+  height: 64px;
+  background: rgba(6,13,31,0.8);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 28px;
+  gap: 20px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(20px);
+}
+.topbar-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  flex: 1;
+}
+.topbar-title span {
+  font-weight: 300;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  margin-left: 8px;
+}
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+.topbar-btn {
+  width: 36px; height: 36px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: var(--transition);
+  color: var(--text-secondary);
+  font-size: 1rem;
+  position: relative;
+}
+.topbar-btn:hover { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+.notif-dot {
+  position: absolute;
+  top: 6px; right: 6px;
+  width: 7px; height: 7px;
+  background: var(--red);
+  border-radius: 50%;
+  border: 2px solid var(--navy);
+}
+.time-display {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+
+/* ============================================
+   PAGE CONTENT
+============================================ */
+.page-content { padding: 28px; }
+
+/* ============================================
+   KPI CARDS
+============================================ */
+.kpi-card {
+  padding: 22px;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+.kpi-card::after {
+  content: '';
+  position: absolute;
+  bottom: -20px; right: -20px;
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  opacity: 0.08;
+}
+.kpi-card.cyan::after { background: var(--cyan); }
+.kpi-card.green::after { background: var(--green); }
+.kpi-card.amber::after { background: var(--amber); }
+.kpi-card.purple::after { background: var(--purple); }
+.kpi-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  margin-bottom: 16px;
+}
+.kpi-icon.cyan { background: var(--cyan-dim); color: var(--cyan); }
+.kpi-icon.green { background: var(--green-dim); color: var(--green); }
+.kpi-icon.amber { background: var(--amber-dim); color: var(--amber); }
+.kpi-icon.purple { background: rgba(124,92,191,0.15); color: var(--purple); }
+.kpi-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  margin-top: 6px;
+}
+.kpi-change.up { color: var(--green); }
+.kpi-change.down { color: var(--red); }
+
+/* ============================================
+   SECTION HEADER
+============================================ */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.section-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.section-subtitle {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* ============================================
+   VEHICLE ROW
+============================================ */
+.vehicle-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  transition: var(--transition);
+}
+.vehicle-row:last-child { border-bottom: none; }
+.vehicle-row:hover { padding-left: 4px; }
+.vehicle-icon {
+  width: 38px; height: 38px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+.vehicle-info { flex: 1; min-width: 0; }
+.vehicle-id {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--cyan);
+}
+.vehicle-route {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vehicle-speed {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+/* ============================================
+   ACTIVITY TIMELINE
+============================================ */
+.timeline-item {
+  display: flex;
+  gap: 14px;
+  padding: 12px 0;
+  position: relative;
+}
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 40px;
+  bottom: -12px;
+  width: 1px;
+  background: var(--border);
+}
+.timeline-item:last-child::before { display: none; }
+.timeline-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  margin-top: 6px;
+  flex-shrink: 0;
+  position: relative;
+  margin-left: 14px;
+}
+.timeline-dot::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  opacity: 0.2;
+}
+.timeline-dot.cyan { background: var(--cyan); }
+.timeline-dot.cyan::before { background: var(--cyan); }
+.timeline-dot.green { background: var(--green); }
+.timeline-dot.green::before { background: var(--green); }
+.timeline-dot.amber { background: var(--amber); }
+.timeline-dot.amber::before { background: var(--amber); }
+.timeline-dot.red { background: var(--red); }
+.timeline-dot.red::before { background: var(--red); }
+.timeline-content { flex: 1; }
+.timeline-event {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.timeline-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  font-family: var(--font-mono);
+}
+
+/* ============================================
+   MAP SCREEN
+============================================ */
+.map-container {
+  background: var(--navy-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  position: relative;
+}
+.map-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.map-roads {
+  position: absolute;
+  inset: 0;
+}
+.vehicle-marker {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.vehicle-marker:hover { transform: translateY(-4px); z-index: 10; }
+.marker-icon {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  border: 2px solid rgba(255,255,255,0.2);
+  position: relative;
+}
+.marker-icon::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  opacity: 0.2;
+  animation: marker-pulse 2s infinite;
+}
+@keyframes marker-pulse {
+  0%,100% { transform: scale(1); opacity: 0.2; }
+  50% { transform: scale(1.5); opacity: 0; }
+}
+.marker-icon.active { background: var(--green); }
+.marker-icon.active::before { background: var(--green); }
+.marker-icon.transit { background: var(--cyan); }
+.marker-icon.transit::before { background: var(--cyan); }
+.marker-icon.idle { background: var(--amber); }
+.marker-icon.idle::before { background: var(--amber); }
+.marker-label {
+  background: rgba(6,13,31,0.9);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text-primary);
+  margin-top: 4px;
+  white-space: nowrap;
+}
+.route-path {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* ============================================
+   DRIVER CARD
+============================================ */
+.driver-card {
+  padding: 20px;
+  transition: var(--transition);
+}
+.driver-card:hover { transform: translateY(-3px); }
+.driver-avatar {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+  background: linear-gradient(135deg, var(--slate), var(--slate-2));
+  border: 2px solid var(--glass-border);
+}
+.driver-name {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.driver-id {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+.driver-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+.driver-stat span:last-child {
+  font-weight: 500;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+
+/* ============================================
+   NOTIFICATION ITEM
+============================================ */
+.notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  transition: var(--transition);
+  cursor: pointer;
+  border: 1px solid transparent;
+  margin-bottom: 8px;
+}
+.notif-item:hover { background: var(--glass); border-color: var(--glass-border); }
+.notif-item.unread { background: rgba(0,212,255,0.03); border-color: rgba(0,212,255,0.1); }
+.notif-icon-wrap {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+.notif-content { flex: 1; }
+.notif-title {
+  font-size: 0.87rem;
+  font-weight: 500;
+  margin-bottom: 3px;
+}
+.notif-desc {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+.notif-time {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* ============================================
+   SETTINGS TOGGLE
+============================================ */
+.settings-toggle {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.settings-toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  left: 3px; top: 3px;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: var(--transition);
+}
+input:checked + .toggle-slider {
+  background: var(--cyan-dim);
+  border-color: var(--cyan);
+}
+input:checked + .toggle-slider::before {
+  background: var(--cyan);
+  transform: translateX(20px);
+}
+
+/* ============================================
+   ANALYTICS METRIC
+============================================ */
+.metric-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.metric-row:last-child { border-bottom: none; }
+.metric-label { flex: 1; font-size: 0.82rem; color: var(--text-secondary); }
+.metric-value {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  min-width: 60px;
+  text-align: right;
+}
+.metric-bar { width: 80px; height: 4px; background: var(--glass); border-radius: 2px; overflow: hidden; }
+.metric-bar-fill { height: 100%; border-radius: 2px; }
+
+/* ============================================
+   VEHICLE DETAIL
+============================================ */
+.detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.detail-row:last-child { border-bottom: none; }
+.detail-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+.detail-value {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+/* ============================================
+   ROUTE CARD
+============================================ */
+.route-card {
+  padding: 18px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.route-card:hover { transform: translateX(4px); border-color: rgba(0,212,255,0.2); }
+.route-card.selected { background: rgba(0,212,255,0.05); border-color: var(--cyan); }
+.route-stops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+}
+.route-stop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+.route-stop .stop-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--cyan);
+  flex-shrink: 0;
+}
+.route-stop .stop-line {
+  width: 20px; height: 1px;
+  background: var(--border);
+}
+
+/* ============================================
+   SPLASH SCREEN
+============================================ */
+#splash-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--navy);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 9000;
+}
+.splash-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.splash-logo-icon {
+  width: 72px; height: 72px;
+  background: linear-gradient(135deg, var(--cyan), #0080aa);
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  color: #000;
+  box-shadow: 0 0 60px rgba(0,212,255,0.4);
+}
+.splash-logo-text {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.splash-tagline {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+.splash-loader {
+  margin-top: 48px;
+  width: 200px;
+}
+.splash-loader-bar {
+  height: 2px;
+  background: var(--glass);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.splash-loader-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--green));
+  border-radius: 1px;
+  width: 0%;
+  transition: width 0.05s linear;
+}
+.splash-status {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  margin-top: 12px;
+  text-align: center;
+  letter-spacing: 0.08em;
+}
+.splash-rings {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.ring {
+  position: absolute;
+  border: 1px solid rgba(0,212,255,0.1);
+  border-radius: 50%;
+  animation: ring-expand 4s linear infinite;
+}
+.ring:nth-child(1) { width: 200px; height: 200px; animation-delay: 0s; }
+.ring:nth-child(2) { width: 350px; height: 350px; animation-delay: 0.8s; }
+.ring:nth-child(3) { width: 500px; height: 500px; animation-delay: 1.6s; }
+.ring:nth-child(4) { width: 650px; height: 650px; animation-delay: 2.4s; }
+@keyframes ring-expand {
+  0% { opacity: 0.5; transform: scale(0.8); }
+  100% { opacity: 0; transform: scale(1.1); }
+}
+
+/* ============================================
+   LOGIN SCREEN
+============================================ */
+#login-screen {
+  background: var(--navy);
+  align-items: stretch;
+  min-height: 100vh;
+}
+.login-left {
+  flex: 1;
+  background: linear-gradient(135deg, var(--navy-2), var(--navy-3));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  padding: 60px;
+}
+.login-left-bg {
+  position: absolute;
+  inset: 0;
+  background: 
+    radial-gradient(ellipse at 30% 50%, rgba(0,212,255,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(0,232,122,0.05) 0%, transparent 50%);
+}
+.login-hero {
+  position: relative;
+  z-index: 1;
+  max-width: 400px;
+}
+.login-hero-title {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin-bottom: 20px;
+}
+.login-hero-desc {
+  font-size: 1rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-bottom: 40px;
+}
+.login-feature {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+.login-feature-icon {
+  width: 28px; height: 28px;
+  background: var(--cyan-dim);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cyan);
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+.login-right {
+  width: 480px;
+  background: rgba(10,22,40,0.95);
+  border-left: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 50px;
+}
+.login-form-container {
+  width: 100%;
+  max-width: 360px;
+}
+.login-form-title {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+.login-form-sub {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 36px;
+}
+.form-group {
+  margin-bottom: 20px;
+}
+.form-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.form-input {
+  width: 100%;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  padding: 13px 16px;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  outline: none;
+  transition: var(--transition);
+}
+.form-input:focus {
+  border-color: var(--cyan);
+  background: rgba(0,212,255,0.03);
+  box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+}
+.form-input::placeholder { color: var(--text-muted); }
+.form-input-wrap { position: relative; }
+.form-input-wrap .form-input { padding-right: 44px; }
+.form-input-icon {
+  position: absolute;
+  right: 14px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.form-input-icon:hover { color: var(--cyan); }
+.form-check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+.form-check-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.form-check-label input[type="checkbox"] { display: none; }
+.checkbox-custom {
+  width: 16px; height: 16px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--glass);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
+  flex-shrink: 0;
+}
+.form-check-label input:checked + .checkbox-custom {
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+.form-check-label input:checked + .checkbox-custom::after {
+  content: '✓';
+  color: #000;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+.form-link {
+  font-size: 0.82rem;
+  color: var(--cyan);
+  text-decoration: none;
+  cursor: pointer;
+}
+.form-divider {
+  text-align: center;
+  position: relative;
+  margin: 24px 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.form-divider::before, .form-divider::after {
+  content: '';
+  position: absolute;
+  top: 50%; width: calc(50% - 30px);
+  height: 1px;
+  background: var(--border);
+}
+.form-divider::before { left: 0; }
+.form-divider::after { right: 0; }
+
+/* ============================================
+   SVG MAP PATHS
+============================================ */
+.animated-path {
+  stroke-dashoffset: 1000;
+  animation: draw-path 3s ease forwards;
+}
+@keyframes draw-path {
+  to { stroke-dashoffset: 0; }
+}
+
+/* ============================================
+   FUEL GAUGE
+============================================ */
+.fuel-gauge {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  background: var(--glass);
+  border-radius: 4px;
+  overflow: visible;
+  margin: 10px 0;
+}
+.fuel-fill {
+  height: 100%;
+  border-radius: 4px;
+  position: relative;
+}
+.fuel-fill::after {
+  content: '';
+  position: absolute;
+  right: -2px; top: -3px;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: inherit;
+  box-shadow: 0 0 8px currentColor;
+}
+
+/* ============================================
+   CHART CONTAINERS
+============================================ */
+.chart-wrap {
+  position: relative;
+  width: 100%;
+}
+
+/* ============================================
+   VEHICLE MAINTENANCE HISTORY
+============================================ */
+.maint-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.maint-item:last-child { border-bottom: none; }
+.maint-date {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  min-width: 80px;
+}
+.maint-type {
+  flex: 1;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+.maint-cost {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--amber);
+}
+
+/* ============================================
+   RESPONSIVE ADJUSTMENTS
+============================================ */
+@media (max-width: 1200px) {
+  .sidebar { width: 200px; }
+  .main-wrapper { margin-left: 200px; }
+}
+
+@media (max-width: 992px) {
+  .sidebar { transform: translateX(-100%); width: 240px; }
+  .sidebar.open { transform: translateX(0); }
+  .main-wrapper { margin-left: 0; }
+  .topbar { padding: 0 16px; }
+  .page-content { padding: 16px; }
+  .login-left { display: none; }
+  .login-right { width: 100%; border-left: none; }
+}
+
+@media (max-width: 576px) {
+  .value-xl { font-size: 2rem; }
+  .value-lg { font-size: 1.8rem; }
+}
+
+/* ============================================
+   ANIMATED BACKGROUND BLOBS
+============================================ */
+.bg-blob {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(120px);
+  pointer-events: none;
+  z-index: 0;
+}
+.bg-blob-1 {
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(0,212,255,0.06) 0%, transparent 70%);
+  top: -200px; right: -100px;
+  animation: blob-float 12s ease-in-out infinite;
+}
+.bg-blob-2 {
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(0,232,122,0.04) 0%, transparent 70%);
+  bottom: -150px; left: 100px;
+  animation: blob-float 15s ease-in-out infinite reverse;
+}
+@keyframes blob-float {
+  0%,100% { transform: translate(0,0); }
+  33% { transform: translate(30px,-20px); }
+  66% { transform: translate(-20px,30px); }
+}
+
+/* ============================================
+   PULSE ANIMATION
+============================================ */
+@keyframes pulse {
+  0%,100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+.pulse { animation: pulse 2s ease infinite; }
+
+/* ============================================
+   SCAN LINE
+============================================ */
+.scan-line {
+  position: absolute;
+  left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity: 0.3;
+  animation: scan 4s linear infinite;
+}
+@keyframes scan {
+  0% { top: 0%; }
+  100% { top: 100%; }
+}
+
+/* ============================================
+   COUNTER
+============================================ */
+.counter { display: inline-block; }
+
+/* ============================================
+   GLOW EFFECT
+============================================ */
+.glow-cyan { text-shadow: 0 0 20px rgba(0,212,255,0.5); }
+.glow-green { text-shadow: 0 0 20px rgba(0,232,122,0.5); }
+
+/* ============================================
+   MOBILE MENU TOGGLE
+============================================ */
+.menu-toggle {
+  display: none;
+  width: 36px; height: 36px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+}
+@media (max-width: 992px) { .menu-toggle { display: flex; } }
+
+/* settings section */
+.settings-section { margin-bottom: 32px; }
+.settings-section-title {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.settings-row:last-child { border-bottom: none; }
+.settings-label { font-size: 0.88rem; font-weight: 500; }
+.settings-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<!-- Background Elements -->
+<div class="grid-bg"></div>
+<div class="bg-blob bg-blob-1"></div>
+<div class="bg-blob bg-blob-2"></div>
+
+<!-- ============================================
+     SPLASH SCREEN
+============================================ -->
+<div id="splash-screen">
+  <div class="splash-rings">
+    <div class="ring"></div>
+    <div class="ring"></div>
+    <div class="ring"></div>
+    <div class="ring"></div>
+  </div>
+  <div class="splash-logo" id="splash-logo">
+    <div class="splash-logo-icon"><i class="bi bi-broadcast"></i></div>
+    <div>
+      <div class="splash-logo-text gradient-text">TransitFlow</div>
+      <div class="splash-tagline">Enterprise Fleet Intelligence Platform</div>
+    </div>
+  </div>
+  <div class="splash-loader">
+    <div class="splash-loader-bar">
+      <div class="splash-loader-fill" id="splash-fill"></div>
+    </div>
+    <div class="splash-status" id="splash-status">Initializing systems...</div>
+  </div>
+</div>
+
+<!-- ============================================
+     SIDEBAR (shared)
+============================================ -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><i class="bi bi-broadcast"></i></div>
+    <div>
+      <div class="logo-text">TransitFlow</div>
+      <span class="logo-sub">Fleet Intelligence</span>
+    </div>
+  </div>
+
+  <div class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-section-label">Operations</div>
+      <div class="nav-item active" data-screen="dashboard">
+        <i class="bi bi-grid-3x3-gap-fill"></i>
+        Dashboard
+      </div>
+      <div class="nav-item" data-screen="tracking">
+        <i class="bi bi-geo-alt-fill"></i>
+        Live Tracking
+        <span class="ms-auto">
+          <span class="status-badge status-active" style="font-size:0.6rem; padding: 2px 7px;">
+            <span class="dot"></span>LIVE
+          </span>
+        </span>
+      </div>
+      <div class="nav-item" data-screen="routes">
+        <i class="bi bi-arrow-left-right"></i>
+        Route Optimisation
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-label">Management</div>
+      <div class="nav-item" data-screen="drivers">
+        <i class="bi bi-people-fill"></i>
+        Drivers
+      </div>
+      <div class="nav-item" data-screen="vehicles">
+        <i class="bi bi-truck-front-fill"></i>
+        Vehicles
+      </div>
+      <div class="nav-item" data-screen="analytics">
+        <i class="bi bi-bar-chart-fill"></i>
+        Analytics
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-label">System</div>
+      <div class="nav-item" data-screen="notifications">
+        <i class="bi bi-bell-fill"></i>
+        Notifications
+        <span class="nav-badge">7</span>
+      </div>
+      <div class="nav-item" data-screen="settings">
+        <i class="bi bi-gear-fill"></i>
+        Settings
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="sidebar-user" data-screen="settings">
+      <div class="user-avatar">AK</div>
+      <div class="user-info">
+        <div class="user-name">Alex Kumar</div>
+        <div class="user-role">Fleet Administrator</div>
+      </div>
+      <i class="bi bi-chevron-right" style="color:var(--text-muted); font-size:0.7rem;"></i>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     LOGIN SCREEN
+============================================ -->
+<div class="screen" id="screen-login" style="display:flex; flex-direction: row;">
+  <div class="login-left">
+    <div class="login-left-bg"></div>
+    <div class="login-hero">
+      <div class="label-xs" style="margin-bottom:16px; color:var(--cyan)">
+        <i class="bi bi-broadcast me-2"></i>ENTERPRISE FLEET INTELLIGENCE
+      </div>
+      <div class="login-hero-title">
+        Next-Gen<br>
+        <span class="gradient-text">Fleet Control</span><br>
+        Platform
+      </div>
+      <div class="login-hero-desc">
+        Real-time tracking, intelligent route optimisation, and comprehensive driver management — all in one powerful dashboard.
+      </div>
+      <div class="login-feature">
+        <div class="login-feature-icon"><i class="bi bi-geo-alt-fill"></i></div>
+        Live GPS tracking across entire fleet
+      </div>
+      <div class="login-feature">
+        <div class="login-feature-icon"><i class="bi bi-lightning-fill"></i></div>
+        AI-powered route optimisation
+      </div>
+      <div class="login-feature">
+        <div class="login-feature-icon"><i class="bi bi-shield-check-fill"></i></div>
+        Enterprise-grade security & compliance
+      </div>
+      <div class="login-feature">
+        <div class="login-feature-icon"><i class="bi bi-bar-chart-fill"></i></div>
+        Advanced analytics & reporting
+      </div>
+    </div>
+  </div>
+
+  <div class="login-right">
+    <div class="login-form-container">
+      <div class="login-form-title">Welcome Back</div>
+      <div class="login-form-sub">Sign in to your TransitFlow workspace</div>
+
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <div class="form-input-wrap">
+          <input type="email" class="form-input" placeholder="admin@transitflow.io" value="admin@transitflow.io">
+          <span class="form-input-icon"><i class="bi bi-envelope"></i></span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <div class="form-input-wrap">
+          <input type="password" class="form-input" id="pass-input" placeholder="••••••••" value="password">
+          <span class="form-input-icon" onclick="togglePass()"><i class="bi bi-eye-slash" id="pass-icon"></i></span>
+        </div>
+      </div>
+
+      <div class="form-check-row">
+        <label class="form-check-label">
+          <input type="checkbox" checked>
+          <span class="checkbox-custom"></span>
+          Keep me signed in
+        </label>
+        <a class="form-link">Forgot password?</a>
+      </div>
+
+      <button class="btn-cyan w-100" onclick="showDashboard()" style="padding:14px;">
+        <i class="bi bi-arrow-right-circle me-2"></i>Sign In
+      </button>
+
+      <div class="form-divider">or continue with</div>
+
+      <div class="row g-2">
+        <div class="col-6">
+          <button class="btn-ghost w-100" style="padding:11px;">
+            <i class="bi bi-microsoft me-2"></i>Microsoft
+          </button>
+        </div>
+        <div class="col-6">
+          <button class="btn-ghost w-100" style="padding:11px;">
+            <i class="bi bi-google me-2"></i>Google
+          </button>
+        </div>
+      </div>
+
+      <div style="text-align:center; margin-top:24px; font-size:0.78rem; color:var(--text-muted);">
+        Protected by enterprise-grade encryption
+        <span style="color:var(--cyan);"><i class="bi bi-shield-check ms-1"></i></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     DASHBOARD SCREEN
+============================================ -->
+<div class="screen" id="screen-dashboard">
+  <!-- Sidebar handled globally -->
+  <div class="main-wrapper" style="width:100%;">
+    <div class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+      <div class="topbar-title">
+        Operations Dashboard
+        <span>/ Overview</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="time-display" id="clock">00:00:00</div>
+        <div class="topbar-btn" onclick="navigate('notifications')">
+          <i class="bi bi-bell"></i>
+          <span class="notif-dot"></span>
+        </div>
+        <div class="topbar-btn"><i class="bi bi-search"></i></div>
+        <div class="topbar-btn" onclick="navigate('settings')">
+          <div class="user-avatar" style="width:28px;height:28px;font-size:0.75rem;background:linear-gradient(135deg,var(--purple),var(--cyan))">AK</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-content">
+      <!-- KPI CARDS -->
+      <div class="row g-3 mb-4">
+        <div class="col-xl-3 col-md-6">
+          <div class="glass-card kpi-card cyan">
+            <div class="kpi-icon cyan"><i class="bi bi-truck-front-fill"></i></div>
+            <div class="label-xs">Active Vehicles</div>
+            <div class="value-lg mt-2 counter" data-target="47">0</div>
+            <div class="kpi-change up"><i class="bi bi-arrow-up-right"></i> +3 from yesterday</div>
+            <div class="prog-bar mt-3"><div class="prog-fill prog-cyan" style="width:78%"></div></div>
+            <div style="display:flex;justify-content:space-between;margin-top:4px;">
+              <span class="label-xs">78% Fleet Active</span>
+              <span class="label-xs" style="color:var(--cyan);">60/76 Total</span>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+          <div class="glass-card kpi-card green">
+            <div class="kpi-icon green"><i class="bi bi-box-seam-fill"></i></div>
+            <div class="label-xs">Deliveries Today</div>
+            <div class="value-lg mt-2 counter" data-target="284">0</div>
+            <div class="kpi-change up"><i class="bi bi-arrow-up-right"></i> +18% vs avg</div>
+            <div class="prog-bar mt-3"><div class="prog-fill prog-green" style="width:91%"></div></div>
+            <div style="display:flex;justify-content:space-between;margin-top:4px;">
+              <span class="label-xs">91% Success Rate</span>
+              <span class="label-xs" style="color:var(--green);">23 Pending</span>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+          <div class="glass-card kpi-card amber">
+            <div class="kpi-icon amber"><i class="bi bi-fuel-pump-fill"></i></div>
+            <div class="label-xs">Fuel Consumption</div>
+            <div class="value-lg mt-2"><span class="counter" data-target="1847">0</span><span style="font-size:1rem;font-weight:400;color:var(--text-muted);">L</span></div>
+            <div class="kpi-change down"><i class="bi bi-arrow-down-right"></i> -6% efficiency</div>
+            <div class="prog-bar mt-3"><div class="prog-fill prog-amber" style="width:62%"></div></div>
+            <div style="display:flex;justify-content:space-between;margin-top:4px;">
+              <span class="label-xs">₹4.2/km avg cost</span>
+              <span class="label-xs" style="color:var(--amber);">₹7,754 total</span>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+          <div class="glass-card kpi-card purple">
+            <div class="kpi-icon purple"><i class="bi bi-graph-up-arrow"></i></div>
+            <div class="label-xs">Revenue Generated</div>
+            <div class="value-lg mt-2">₹<span class="counter" data-target="94">0</span>K</div>
+            <div class="kpi-change up"><i class="bi bi-arrow-up-right"></i> +12.4% this week</div>
+            <div class="prog-bar mt-3"><div class="prog-fill" style="width:84%;background:linear-gradient(90deg,var(--purple),#5b3d99)"></div></div>
+            <div style="display:flex;justify-content:space-between;margin-top:4px;">
+              <span class="label-xs">Monthly Target</span>
+              <span class="label-xs" style="color:var(--purple);">84% achieved</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <!-- Fleet Overview Chart -->
+        <div class="col-xl-8">
+          <div class="glass-card p-3">
+            <div class="section-header">
+              <div>
+                <div class="section-title">Fleet Performance Overview</div>
+                <div class="section-subtitle">Delivery volume & efficiency metrics — Last 7 days</div>
+              </div>
+              <div class="d-flex gap-2">
+                <button class="btn-ghost" style="padding:6px 14px;font-size:0.78rem;">Week</button>
+                <button class="btn-cyan" style="padding:6px 14px;font-size:0.78rem;">Month</button>
+              </div>
+            </div>
+            <div class="chart-wrap" style="height:220px;">
+              <canvas id="chart-overview"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fleet Status -->
+        <div class="col-xl-4">
+          <div class="glass-card p-3" style="height:100%;">
+            <div class="section-header">
+              <div class="section-title">Fleet Status</div>
+              <span class="status-badge status-active">
+                <span class="dot"></span>LIVE
+              </span>
+            </div>
+            <div class="chart-wrap" style="height:150px; max-width:150px; margin: 0 auto 16px;">
+              <canvas id="chart-fleet-donut"></canvas>
+            </div>
+            <div class="row g-2">
+              <div class="col-6">
+                <div style="display:flex;align-items:center;gap:8px;font-size:0.78rem;">
+                  <div style="width:8px;height:8px;border-radius:50%;background:var(--green);"></div>
+                  <span style="color:var(--text-secondary);">Active</span>
+                  <span style="margin-left:auto;font-family:var(--font-mono);color:var(--green);">47</span>
+                </div>
+              </div>
+              <div class="col-6">
+                <div style="display:flex;align-items:center;gap:8px;font-size:0.78rem;">
+                  <div style="width:8px;height:8px;border-radius:50%;background:var(--amber);"></div>
+                  <span style="color:var(--text-secondary);">Idle</span>
+                  <span style="margin-left:auto;font-family:var(--font-mono);color:var(--amber);">8</span>
+                </div>
+              </div>
+              <div class="col-6">
+                <div style="display:flex;align-items:center;gap:8px;font-size:0.78rem;">
+                  <div style="width:8px;height:8px;border-radius:50%;background:var(--red);"></div>
+                  <span style="color:var(--text-secondary);">Offline</span>
+                  <span style="margin-left:auto;font-family:var(--font-mono);color:var(--red);">5</span>
+                </div>
+              </div>
+              <div class="col-6">
+                <div style="display:flex;align-items:center;gap:8px;font-size:0.78rem;">
+                  <div style="width:8px;height:8px;border-radius:50%;background:var(--cyan);"></div>
+                  <span style="color:var(--text-secondary);">Maint.</span>
+                  <span style="margin-left:auto;font-family:var(--font-mono);color:var(--cyan);">16</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <!-- Active Vehicles List -->
+        <div class="col-xl-5">
+          <div class="glass-card p-3">
+            <div class="section-header">
+              <div>
+                <div class="section-title">Active Fleet</div>
+                <div class="section-subtitle">Real-time vehicle status</div>
+              </div>
+              <button class="btn-ghost" style="padding:6px 12px;font-size:0.75rem;" onclick="navigate('tracking')">
+                View Map <i class="bi bi-arrow-right ms-1"></i>
+              </button>
+            </div>
+            <div id="vehicle-list">
+              <!-- populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Activity Timeline -->
+        <div class="col-xl-4">
+          <div class="glass-card p-3">
+            <div class="section-header">
+              <div class="section-title">Activity Timeline</div>
+              <span class="label-xs">Today</span>
+            </div>
+            <div>
+              <div class="timeline-item">
+                <div class="timeline-dot cyan"></div>
+                <div class="timeline-content">
+                  <div class="timeline-event">TF-042 departed Warehouse A</div>
+                  <div class="timeline-meta">14:32 · Hyderabad Hub · Driver: Raj S.</div>
+                </div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-dot green"></div>
+                <div class="timeline-content">
+                  <div class="timeline-event">Delivery confirmed — Order #8821</div>
+                  <div class="timeline-meta">14:18 · Banjara Hills · TF-017</div>
+                </div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-dot amber"></div>
+                <div class="timeline-content">
+                  <div class="timeline-event">Route deviation detected</div>
+                  <div class="timeline-meta">14:05 · TF-033 · Rerouting suggested</div>
+                </div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-dot red"></div>
+                <div class="timeline-content">
+                  <div class="timeline-event">TF-011 maintenance alert</div>
+                  <div class="timeline-meta">13:47 · Engine temp high · Action req.</div>
+                </div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-dot cyan"></div>
+                <div class="timeline-content">
+                  <div class="timeline-event">New route batch optimised</div>
+                  <div class="timeline-meta">13:20 · AI processed 28 routes · 12% saved</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fuel Analytics -->
+        <div class="col-xl-3">
+          <div class="glass-card p-3" style="height:100%;">
+            <div class="section-header">
+              <div class="section-title">Fuel Analytics</div>
+            </div>
+            <div class="chart-wrap" style="height:160px;">
+              <canvas id="chart-fuel"></canvas>
+            </div>
+            <div class="mt-3">
+              <div class="metric-row">
+                <span class="metric-label">Avg Efficiency</span>
+                <div class="metric-bar"><div class="metric-bar-fill" style="width:72%;background:var(--green);"></div></div>
+                <span class="metric-value" style="color:var(--green);">7.2L/100</span>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">CO₂ Saved</span>
+                <div class="metric-bar"><div class="metric-bar-fill" style="width:55%;background:var(--cyan);"></div></div>
+                <span class="metric-value" style="color:var(--cyan);">340kg</span>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">Cost/km</span>
+                <div class="metric-bar"><div class="metric-bar-fill" style="width:41%;background:var(--amber);"></div></div>
+                <span class="metric-value" style="color:var(--amber);">₹4.2</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     LIVE TRACKING SCREEN
+============================================ -->
+<div class="screen" id="screen-tracking">
+  <div class="main-wrapper" style="width:100%;">
+    <div class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+      <div class="topbar-title">Live GPS Tracking <span>/ Real-time Fleet</span></div>
+      <div class="topbar-actions">
+        <span class="status-badge status-active"><span class="dot"></span>47 ACTIVE</span>
+        <div class="topbar-btn" onclick="navigate('notifications')"><i class="bi bi-bell"></i><span class="notif-dot"></span></div>
+        <div class="time-display" id="clock2">00:00:00</div>
+      </div>
+    </div>
+    <div class="page-content">
+      <div class="row g-3">
+        <!-- Map -->
+        <div class="col-xl-9">
+          <div class="map-container" style="height:580px;">
+            <div class="map-grid"></div>
+            <div class="scan-line"></div>
+            <!-- SVG Map Roads -->
+            <svg style="position:absolute;inset:0;width:100%;height:100%;opacity:0.12;" viewBox="0 0 900 580">
+              <!-- Main roads -->
+              <line x1="0" y1="290" x2="900" y2="290" stroke="#00d4ff" stroke-width="1.5"/>
+              <line x1="450" y1="0" x2="450" y2="580" stroke="#00d4ff" stroke-width="1.5"/>
+              <line x1="0" y1="150" x2="900" y2="150" stroke="#00d4ff" stroke-width="0.8"/>
+              <line x1="0" y1="430" x2="900" y2="430" stroke="#00d4ff" stroke-width="0.8"/>
+              <line x1="225" y1="0" x2="225" y2="580" stroke="#00d4ff" stroke-width="0.8"/>
+              <line x1="675" y1="0" x2="675" y2="580" stroke="#00d4ff" stroke-width="0.8"/>
+              <!-- Diagonal routes -->
+              <line x1="0" y1="0" x2="900" y2="580" stroke="#00e87a" stroke-width="0.5" opacity="0.6"/>
+              <line x1="900" y1="0" x2="0" y2="580" stroke="#00e87a" stroke-width="0.5" opacity="0.6"/>
+              <!-- Animated route paths -->
+              <polyline class="animated-path" fill="none" stroke="#00d4ff" stroke-width="2.5" stroke-dasharray="8,4"
+                points="120,480 200,380 320,300 450,290 580,220 720,160 830,100"
+                style="stroke-dashoffset:1000; animation: draw-path 3s ease 0.5s forwards;"/>
+              <polyline class="animated-path" fill="none" stroke="#00e87a" stroke-width="2"  stroke-dasharray="6,4"
+                points="80,100 180,180 300,240 420,290 540,350 660,420 800,480"
+                style="stroke-dashoffset:1000; animation: draw-path 3s ease 1s forwards;"/>
+              <!-- City nodes -->
+              <circle cx="450" cy="290" r="6" fill="#00d4ff" opacity="0.8"/>
+              <circle cx="225" cy="150" r="4" fill="#00e87a" opacity="0.6"/>
+              <circle cx="675" cy="150" r="4" fill="#00e87a" opacity="0.6"/>
+              <circle cx="225" cy="430" r="4" fill="#ffb340" opacity="0.6"/>
+              <circle cx="675" cy="430" r="4" fill="#00d4ff" opacity="0.6"/>
+            </svg>
+
+            <!-- Vehicle Markers -->
+            <div class="vehicle-marker" style="left:20%;top:22%;" title="TF-042">
+              <div class="marker-icon transit"><i class="bi bi-truck-front" style="font-size:0.75rem;"></i></div>
+              <div class="marker-label">TF-042</div>
+            </div>
+            <div class="vehicle-marker" style="left:48%;top:46%;" title="TF-017">
+              <div class="marker-icon active"><i class="bi bi-truck-front" style="font-size:0.75rem;"></i></div>
+              <div class="marker-label">TF-017</div>
+            </div>
+            <div class="vehicle-marker" style="left:72%;top:28%;" title="TF-031">
+              <div class="marker-icon transit"><i class="bi bi-truck-front" style="font-size:0.75rem;"></i></div>
+              <div class="marker-label">TF-031</div>
+            </div>
+            <div class="vehicle-marker" style="left:33%;top:65%;" title="TF-009">
+              <div class="marker-icon idle"><i class="bi bi-truck-front" style="font-size:0.75rem;"></i></div>
+              <div class="marker-label">TF-009</div>
+            </div>
+            <div class="vehicle-marker" style="left:62%;top:72%;" title="TF-056">
+              <div class="marker-icon transit"><i class="bi bi-truck-front" style="font-size:0.75rem;"></i></div>
+              <div class="marker-label">TF-056</div>
+            </div>
+            <div class="vehicle-marker" style="left:85%;top:55%;" title="TF-024">
+              <div class="marker-icon active"><i class="bi bi-truck-front" style="font-size:0.75rem;"></i></div>
+              <div class="marker-label">TF-024</div>
+            </div>
+
+            <!-- Location Labels -->
+            <div style="position:absolute;left:44%;top:44%;background:rgba(6,13,31,0.8);border:1px solid var(--glass-border);border-radius:6px;padding:4px 10px;">
+              <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--cyan);">● HYD CENTRAL HUB</div>
+            </div>
+            <div style="position:absolute;left:18%;top:12%;font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);">SECUNDERABAD</div>
+            <div style="position:absolute;left:68%;top:12%;font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);">BANJARA HILLS</div>
+            <div style="position:absolute;left:18%;top:74%;font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);">MEHDIPATNAM</div>
+            <div style="position:absolute;left:68%;top:74%;font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);">LB NAGAR</div>
+
+            <!-- Map Controls -->
+            <div style="position:absolute;right:16px;top:16px;display:flex;flex-direction:column;gap:6px;">
+              <div class="topbar-btn"><i class="bi bi-plus-lg"></i></div>
+              <div class="topbar-btn"><i class="bi bi-dash-lg"></i></div>
+              <div class="topbar-btn" style="margin-top:4px;"><i class="bi bi-fullscreen"></i></div>
+              <div class="topbar-btn"><i class="bi bi-layers-fill"></i></div>
+            </div>
+
+            <!-- Legend -->
+            <div style="position:absolute;bottom:16px;left:16px;background:rgba(6,13,31,0.85);border:1px solid var(--border);border-radius:10px;padding:12px 16px;display:flex;gap:16px;backdrop-filter:blur(10px);">
+              <div style="display:flex;align-items:center;gap:6px;font-size:0.72rem;color:var(--text-secondary);">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--green);"></div>Active Route
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;font-size:0.72rem;color:var(--text-secondary);">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--cyan);"></div>In Transit
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;font-size:0.72rem;color:var(--text-secondary);">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--amber);"></div>Idle
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tracking Sidebar -->
+        <div class="col-xl-3">
+          <div class="glass-card p-3 mb-3">
+            <div class="section-title mb-3">Vehicle Details</div>
+            <div class="d-flex align-items-center gap-3 mb-3 pb-3" style="border-bottom:1px solid var(--border);">
+              <div class="vehicle-icon" style="width:44px;height:44px;font-size:1.2rem;"><i class="bi bi-truck-front-fill" style="color:var(--cyan);"></i></div>
+              <div>
+                <div style="font-family:var(--font-mono);font-size:1rem;color:var(--cyan);">TF-042</div>
+                <div style="font-size:0.78rem;color:var(--text-muted);">Tata Prima 5530.S</div>
+              </div>
+              <span class="status-badge status-info ms-auto"><span class="dot"></span>TRANSIT</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Speed</span>
+              <span class="detail-value" style="color:var(--cyan);">62 km/h</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Heading</span>
+              <span class="detail-value">North-East</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">ETA</span>
+              <span class="detail-value" style="color:var(--green);">14 min</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Driver</span>
+              <span class="detail-value">Raj Sharma</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Load</span>
+              <span class="detail-value">8.4 / 12 T</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Fuel</span>
+              <span class="detail-value">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div style="width:60px;height:6px;background:var(--glass);border-radius:3px;overflow:hidden;">
+                    <div style="width:68%;height:100%;background:var(--green);border-radius:3px;"></div>
+                  </div>
+                  68%
+                </div>
+              </span>
+            </div>
+          </div>
+
+          <div class="glass-card p-3">
+            <div class="section-title mb-3">Live Updates</div>
+            <div style="max-height:280px;overflow-y:auto;" class="pe-1">
+              <div class="timeline-item">
+                <div class="timeline-dot cyan"></div>
+                <div class="timeline-content">
+                  <div class="timeline-event" style="font-size:0.8rem;">Departed Warehouse A</div>
+                  <div class="timeline-meta">14:32:18</div>
+                </div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-dot green"></div>
+                <div class="timeline-content">
+                  <div class="timeline-event" style="font-size:0.8rem;">Stop 1 completed</div>
+                  <div class="timeline-meta">14:48:05</div>
+                </div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-dot amber"></div>
+                <div class="timeline-content">
+                  <div class="timeline-event" style="font-size:0.8rem;">Traffic delay +8 min</div>
+                  <div class="timeline-meta">15:02:44</div>
+                </div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-dot cyan"></div>
+                <div class="timeline-content">
+                  <div class="timeline-event" style="font-size:0.8rem;">Route recalculated</div>
+                  <div class="timeline-meta">15:04:11 · Active</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     ROUTE OPTIMISATION SCREEN
+============================================ -->
+<div class="screen" id="screen-routes">
+  <div class="main-wrapper" style="width:100%;">
+    <div class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+      <div class="topbar-title">Route Optimisation <span>/ Smart Routing AI</span></div>
+      <div class="topbar-actions">
+        <button class="btn-cyan" style="padding:8px 18px;font-size:0.82rem;"><i class="bi bi-lightning-fill me-2"></i>Optimise All</button>
+        <div class="time-display" id="clock3">00:00:00</div>
+      </div>
+    </div>
+    <div class="page-content">
+      <div class="row g-3 mb-3">
+        <div class="col-md-3">
+          <div class="glass-card p-3 text-center">
+            <div class="kpi-icon green" style="margin:0 auto 10px;"><i class="bi bi-lightning-fill"></i></div>
+            <div class="label-xs">Routes Optimised</div>
+            <div class="value-lg mt-1 counter" data-target="28">0</div>
+            <div style="font-size:0.75rem;color:var(--green);margin-top:4px;">Today</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="glass-card p-3 text-center">
+            <div class="kpi-icon cyan" style="margin:0 auto 10px;"><i class="bi bi-fuel-pump-fill"></i></div>
+            <div class="label-xs">Fuel Saved</div>
+            <div class="value-lg mt-1">340<span style="font-size:1rem;font-weight:400;color:var(--text-muted);">L</span></div>
+            <div style="font-size:0.75rem;color:var(--cyan);margin-top:4px;">This month</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="glass-card p-3 text-center">
+            <div class="kpi-icon amber" style="margin:0 auto 10px;"><i class="bi bi-clock-fill"></i></div>
+            <div class="label-xs">Time Saved</div>
+            <div class="value-lg mt-1">42<span style="font-size:1rem;font-weight:400;color:var(--text-muted);">hrs</span></div>
+            <div style="font-size:0.75rem;color:var(--amber);margin-top:4px;">This month</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="glass-card p-3 text-center">
+            <div class="kpi-icon purple" style="margin:0 auto 10px;"><i class="bi bi-percent"></i></div>
+            <div class="label-xs">Efficiency Gain</div>
+            <div class="value-lg mt-1" style="color:var(--green);">+18%</div>
+            <div style="font-size:0.75rem;color:var(--purple);margin-top:4px;">vs last month</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-xl-4">
+          <div class="glass-card p-3">
+            <div class="section-header">
+              <div class="section-title">Smart Routes</div>
+              <span class="label-xs" style="color:var(--cyan);">AI Generated</span>
+            </div>
+            <div id="route-list">
+              <div class="glass-card route-card selected mb-2">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div style="font-family:var(--font-mono);font-size:0.82rem;color:var(--cyan);">ROUTE-A · Optimal</div>
+                  <span class="status-badge status-active" style="font-size:0.68rem;"><span class="dot"></span>BEST</span>
+                </div>
+                <div class="route-stops">
+                  <div class="route-stop"><span class="stop-dot"></span>Hub Α</div>
+                  <div class="route-stop"><span class="stop-line"></span></div>
+                  <div class="route-stop"><span class="stop-dot"></span>Sec'bad</div>
+                  <div class="route-stop"><span class="stop-line"></span></div>
+                  <div class="route-stop"><span class="stop-dot"></span>Banjara</div>
+                  <div class="route-stop"><span class="stop-line"></span></div>
+                  <div class="route-stop"><span class="stop-dot"></span>LB Nagar</div>
+                </div>
+                <div style="display:flex;gap:16px;margin-top:8px;">
+                  <div style="font-size:0.78rem;color:var(--text-secondary);">
+                    <i class="bi bi-signpost-2-fill me-1" style="color:var(--cyan);"></i>42 km
+                  </div>
+                  <div style="font-size:0.78rem;color:var(--text-secondary);">
+                    <i class="bi bi-clock me-1" style="color:var(--cyan);"></i>1h 18m
+                  </div>
+                  <div style="font-size:0.78rem;color:var(--green);">
+                    <i class="bi bi-arrow-down me-1"></i>-18% fuel
+                  </div>
+                </div>
+              </div>
+
+              <div class="glass-card route-card mb-2">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div style="font-family:var(--font-mono);font-size:0.82rem;color:var(--text-primary);">ROUTE-B · Fastest</div>
+                  <span class="status-badge status-info" style="font-size:0.68rem;"><span class="dot"></span>FAST</span>
+                </div>
+                <div class="route-stops">
+                  <div class="route-stop"><span class="stop-dot" style="background:var(--amber);"></span>Hub Α</div>
+                  <div class="route-stop"><span class="stop-line"></span></div>
+                  <div class="route-stop"><span class="stop-dot" style="background:var(--amber);"></span>Ring Rd</div>
+                  <div class="route-stop"><span class="stop-line"></span></div>
+                  <div class="route-stop"><span class="stop-dot" style="background:var(--amber);"></span>LB Nagar</div>
+                </div>
+                <div style="display:flex;gap:16px;margin-top:8px;">
+                  <div style="font-size:0.78rem;color:var(--text-secondary);">
+                    <i class="bi bi-signpost-2-fill me-1" style="color:var(--amber);"></i>38 km
+                  </div>
+                  <div style="font-size:0.78rem;color:var(--text-secondary);">
+                    <i class="bi bi-clock me-1" style="color:var(--amber);"></i>58m
+                  </div>
+                  <div style="font-size:0.78rem;color:var(--amber);">
+                    <i class="bi bi-dash me-1"></i>Standard
+                  </div>
+                </div>
+              </div>
+
+              <div class="glass-card route-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div style="font-family:var(--font-mono);font-size:0.82rem;color:var(--text-primary);">ROUTE-C · Eco</div>
+                  <span class="status-badge status-idle" style="font-size:0.68rem;"><span class="dot"></span>ECO</span>
+                </div>
+                <div class="route-stops">
+                  <div class="route-stop"><span class="stop-dot" style="background:var(--green);"></span>Hub Α</div>
+                  <div class="route-stop"><span class="stop-line"></span></div>
+                  <div class="route-stop"><span class="stop-dot" style="background:var(--green);"></span>ORR</div>
+                  <div class="route-stop"><span class="stop-line"></span></div>
+                  <div class="route-stop"><span class="stop-dot" style="background:var(--green);"></span>Mehdi</div>
+                  <div class="route-stop"><span class="stop-line"></span></div>
+                  <div class="route-stop"><span class="stop-dot" style="background:var(--green);"></span>LB Nagar</div>
+                </div>
+                <div style="display:flex;gap:16px;margin-top:8px;">
+                  <div style="font-size:0.78rem;color:var(--text-secondary);">
+                    <i class="bi bi-signpost-2-fill me-1" style="color:var(--green);"></i>51 km
+                  </div>
+                  <div style="font-size:0.78rem;color:var(--text-secondary);">
+                    <i class="bi bi-clock me-1" style="color:var(--green);"></i>1h 42m
+                  </div>
+                  <div style="font-size:0.78rem;color:var(--green);">
+                    <i class="bi bi-arrow-down me-1"></i>-26% fuel
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-5">
+          <div class="glass-card p-3" style="height:100%;">
+            <div class="section-header">
+              <div class="section-title">Route Comparison</div>
+            </div>
+            <div class="chart-wrap" style="height:240px;">
+              <canvas id="chart-routes"></canvas>
+            </div>
+            <div class="row g-2 mt-2">
+              <div class="col-4">
+                <div class="glass-card p-2 text-center" style="border-color:rgba(0,212,255,0.2);">
+                  <div class="label-xs">Distance</div>
+                  <div style="font-family:var(--font-mono);font-size:1rem;color:var(--cyan);margin-top:4px;">42 km</div>
+                  <div style="font-size:0.7rem;color:var(--green);"><i class="bi bi-arrow-down-short"></i>Optimal</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="glass-card p-2 text-center" style="border-color:rgba(0,232,122,0.2);">
+                  <div class="label-xs">Duration</div>
+                  <div style="font-family:var(--font-mono);font-size:1rem;color:var(--green);margin-top:4px;">1h 18m</div>
+                  <div style="font-size:0.7rem;color:var(--amber);"><i class="bi bi-dash"></i>Mid Range</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="glass-card p-2 text-center" style="border-color:rgba(255,179,64,0.2);">
+                  <div class="label-xs">Fuel Cost</div>
+                  <div style="font-family:var(--font-mono);font-size:1rem;color:var(--amber);margin-top:4px;">₹ 176</div>
+                  <div style="font-size:0.7rem;color:var(--green);"><i class="bi bi-arrow-down-short"></i>Saved ₹39</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-3">
+          <div class="glass-card p-3">
+            <div class="section-title mb-3">Delivery Sequence</div>
+            <div id="delivery-seq">
+              <!-- stops -->
+            </div>
+          </div>
+          <div class="glass-card p-3 mt-3">
+            <div class="section-title mb-3">Traffic Conditions</div>
+            <div class="metric-row">
+              <span class="metric-label">Ring Road</span>
+              <span class="metric-value" style="color:var(--green);">Clear</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Banjara Hills</span>
+              <span class="metric-value" style="color:var(--amber);">Moderate</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Secunderabad</span>
+              <span class="metric-value" style="color:var(--red);">Heavy</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">ORR Express</span>
+              <span class="metric-value" style="color:var(--green);">Free Flow</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     DRIVERS SCREEN
+============================================ -->
+<div class="screen" id="screen-drivers">
+  <div class="main-wrapper" style="width:100%;">
+    <div class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+      <div class="topbar-title">Driver Management <span>/ Fleet Staff</span></div>
+      <div class="topbar-actions">
+        <button class="btn-cyan" style="padding:8px 18px;font-size:0.82rem;"><i class="bi bi-plus-lg me-2"></i>Add Driver</button>
+        <div class="time-display" id="clock4">00:00:00</div>
+      </div>
+    </div>
+    <div class="page-content">
+      <div class="row g-3 mb-4">
+        <div class="col-md-3">
+          <div class="glass-card p-3 text-center">
+            <div class="value-lg counter" data-target="76">0</div>
+            <div class="label-xs mt-1">Total Drivers</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="glass-card p-3 text-center">
+            <div class="value-lg" style="color:var(--green);"><span class="counter" data-target="47">0</span></div>
+            <div class="label-xs mt-1">On Duty</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="glass-card p-3 text-center">
+            <div class="value-lg" style="color:var(--amber);"><span class="counter" data-target="18">0</span></div>
+            <div class="label-xs mt-1">Off Duty</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="glass-card p-3 text-center">
+            <div class="value-lg" style="color:var(--red);"><span class="counter" data-target="11">0</span></div>
+            <div class="label-xs mt-1">On Leave</div>
+          </div>
+        </div>
+      </div>
+      <div class="row g-3" id="driver-cards">
+        <!-- populated by JS -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     VEHICLES SCREEN
+============================================ -->
+<div class="screen" id="screen-vehicles">
+  <div class="main-wrapper" style="width:100%;">
+    <div class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+      <div class="topbar-title">Vehicle Details <span>/ Fleet Profile</span></div>
+      <div class="topbar-actions">
+        <button class="btn-ghost" style="padding:8px 18px;font-size:0.82rem;" onclick="navigate('tracking')"><i class="bi bi-geo-alt me-2"></i>Track Live</button>
+        <div class="time-display" id="clock5">00:00:00</div>
+      </div>
+    </div>
+    <div class="page-content">
+      <div class="row g-3">
+        <div class="col-xl-4">
+          <div class="glass-card p-3 mb-3">
+            <div style="display:flex;align-items:center;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--border);margin-bottom:20px;">
+              <div style="width:64px;height:64px;background:var(--navy-3);border:2px solid var(--glass-border);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:2rem;">
+                🚛
+              </div>
+              <div>
+                <div style="font-family:var(--font-mono);font-size:1.1rem;color:var(--cyan);">TF-042</div>
+                <div style="font-family:var(--font-display);font-size:0.9rem;font-weight:600;">Tata Prima 5530.S</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);">Heavy Duty · HYD-REG</div>
+              </div>
+              <span class="status-badge status-info ms-auto"><span class="dot"></span>TRANSIT</span>
+            </div>
+            <div class="detail-row"><span class="detail-label">VIN</span><span class="detail-value" style="font-family:var(--font-mono);font-size:0.78rem;">TATPH54230HY2918</span></div>
+            <div class="detail-row"><span class="detail-label">Year</span><span class="detail-value">2022</span></div>
+            <div class="detail-row"><span class="detail-label">Engine</span><span class="detail-value">Cummins ISBe5 6.7L</span></div>
+            <div class="detail-row"><span class="detail-label">Payload</span><span class="detail-value">12,000 kg</span></div>
+            <div class="detail-row"><span class="detail-label">Odometer</span><span class="detail-value" style="color:var(--cyan);font-family:var(--font-mono);">84,320 km</span></div>
+            <div class="detail-row"><span class="detail-label">Last Service</span><span class="detail-value">Mar 15, 2025</span></div>
+          </div>
+
+          <div class="glass-card p-3">
+            <div class="section-title mb-3">Current Status</div>
+            <div style="margin-bottom:16px;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                <span style="font-size:0.78rem;color:var(--text-secondary);">Fuel Level</span>
+                <span style="font-family:var(--font-mono);font-size:0.78rem;color:var(--green);">68%</span>
+              </div>
+              <div class="fuel-gauge">
+                <div class="fuel-fill" style="width:68%;background:linear-gradient(90deg,var(--green),#00a857);"></div>
+              </div>
+            </div>
+            <div style="margin-bottom:16px;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                <span style="font-size:0.78rem;color:var(--text-secondary);">Engine Health</span>
+                <span style="font-family:var(--font-mono);font-size:0.78rem;color:var(--cyan);">92%</span>
+              </div>
+              <div class="fuel-gauge">
+                <div class="fuel-fill" style="width:92%;background:linear-gradient(90deg,var(--cyan),#0099cc);"></div>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                <span style="font-size:0.78rem;color:var(--text-secondary);">Tire Pressure</span>
+                <span style="font-family:var(--font-mono);font-size:0.78rem;color:var(--amber);">78%</span>
+              </div>
+              <div class="fuel-gauge">
+                <div class="fuel-fill" style="width:78%;background:linear-gradient(90deg,var(--amber),#e6900a);"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-5">
+          <div class="glass-card p-3 mb-3">
+            <div class="section-header">
+              <div class="section-title">Maintenance History</div>
+              <button class="btn-ghost" style="padding:5px 12px;font-size:0.75rem;">Schedule Service</button>
+            </div>
+            <div class="maint-item">
+              <span class="maint-date">Apr 28, 2025</span>
+              <span class="maint-type">Oil & Filter Change</span>
+              <span class="maint-cost">₹ 2,400</span>
+              <span class="status-badge status-active" style="font-size:0.65rem;padding:2px 8px;"><span class="dot"></span>Done</span>
+            </div>
+            <div class="maint-item">
+              <span class="maint-date">Mar 15, 2025</span>
+              <span class="maint-type">Full Service Inspection</span>
+              <span class="maint-cost">₹ 8,750</span>
+              <span class="status-badge status-active" style="font-size:0.65rem;padding:2px 8px;"><span class="dot"></span>Done</span>
+            </div>
+            <div class="maint-item">
+              <span class="maint-date">Jan 08, 2025</span>
+              <span class="maint-type">Brake Pad Replacement</span>
+              <span class="maint-cost">₹ 5,200</span>
+              <span class="status-badge status-active" style="font-size:0.65rem;padding:2px 8px;"><span class="dot"></span>Done</span>
+            </div>
+            <div class="maint-item">
+              <span class="maint-date">Nov 22, 2024</span>
+              <span class="maint-type">Transmission Service</span>
+              <span class="maint-cost">₹12,300</span>
+              <span class="status-badge status-active" style="font-size:0.65rem;padding:2px 8px;"><span class="dot"></span>Done</span>
+            </div>
+            <div class="maint-item" style="border-bottom:none;">
+              <span class="maint-date">Jun 10, 2025</span>
+              <span class="maint-type">Next Scheduled Service</span>
+              <span class="maint-cost">Est. ₹6K</span>
+              <span class="status-badge status-idle" style="font-size:0.65rem;padding:2px 8px;"><span class="dot"></span>Upcoming</span>
+            </div>
+          </div>
+
+          <div class="glass-card p-3">
+            <div class="section-title mb-3">GPS Activity — Last 24hrs</div>
+            <div class="chart-wrap" style="height:180px;">
+              <canvas id="chart-gps"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-3">
+          <div class="glass-card p-3 mb-3">
+            <div class="section-title mb-3">Assigned Driver</div>
+            <div style="display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:14px;">
+              <div class="driver-avatar" style="background:linear-gradient(135deg,#2563eb,var(--cyan));">RS</div>
+              <div>
+                <div class="driver-name">Raj Sharma</div>
+                <div class="driver-id">DRV-0042</div>
+              </div>
+              <span class="status-badge status-active ms-auto" style="font-size:0.65rem;padding:2px 8px;"><span class="dot"></span>ACTIVE</span>
+            </div>
+            <div class="detail-row"><span class="detail-label">Experience</span><span class="detail-value">6 yrs</span></div>
+            <div class="detail-row"><span class="detail-label">License</span><span class="detail-value">HTV · Valid</span></div>
+            <div class="detail-row"><span class="detail-label">Rating</span><span class="detail-value" style="color:var(--amber);">★ 4.8</span></div>
+            <div class="detail-row"><span class="detail-label">Deliveries</span><span class="detail-value">1,284</span></div>
+            <div class="detail-row" style="border-bottom:none;"><span class="detail-label">Phone</span><span class="detail-value" style="font-family:var(--font-mono);font-size:0.78rem;">+91 98765 43210</span></div>
+            <div class="d-flex gap-2 mt-3">
+              <button class="btn-ghost flex-fill" style="padding:8px;font-size:0.78rem;"><i class="bi bi-telephone me-1"></i>Call</button>
+              <button class="btn-ghost flex-fill" style="padding:8px;font-size:0.78rem;"><i class="bi bi-chat me-1"></i>Message</button>
+            </div>
+          </div>
+          <div class="glass-card p-3">
+            <div class="section-title mb-3">Today's Journey</div>
+            <div class="detail-row"><span class="detail-label">Distance</span><span class="detail-value" style="color:var(--cyan);font-family:var(--font-mono);">187 km</span></div>
+            <div class="detail-row"><span class="detail-label">Deliveries</span><span class="detail-value" style="color:var(--green);">6 / 8</span></div>
+            <div class="detail-row"><span class="detail-label">Fuel Used</span><span class="detail-value" style="font-family:var(--font-mono);">22.4 L</span></div>
+            <div class="detail-row" style="border-bottom:none;"><span class="detail-label">Drive Time</span><span class="detail-value" style="font-family:var(--font-mono);">4h 32m</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     ANALYTICS SCREEN
+============================================ -->
+<div class="screen" id="screen-analytics">
+  <div class="main-wrapper" style="width:100%;">
+    <div class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+      <div class="topbar-title">Analytics Dashboard <span>/ Performance Insights</span></div>
+      <div class="topbar-actions">
+        <button class="btn-ghost" style="padding:8px 16px;font-size:0.82rem;"><i class="bi bi-download me-2"></i>Export</button>
+        <button class="btn-cyan" style="padding:8px 16px;font-size:0.82rem;"><i class="bi bi-calendar3 me-2"></i>May 2025</button>
+        <div class="time-display" id="clock6">00:00:00</div>
+      </div>
+    </div>
+    <div class="page-content">
+      <div class="row g-3 mb-3">
+        <div class="col-xl-8">
+          <div class="glass-card p-3">
+            <div class="section-header">
+              <div>
+                <div class="section-title">Delivery Performance</div>
+                <div class="section-subtitle">Monthly delivery volume & success rate</div>
+              </div>
+            </div>
+            <div class="chart-wrap" style="height:260px;">
+              <canvas id="chart-delivery"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-4">
+          <div class="glass-card p-3" style="height:100%;">
+            <div class="section-title mb-3">Operational Metrics</div>
+            <div class="metric-row">
+              <span class="metric-label">On-Time Delivery</span>
+              <div class="metric-bar"><div class="metric-bar-fill" style="width:87%;background:var(--green);"></div></div>
+              <span class="metric-value" style="color:var(--green);">87%</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Fleet Utilisation</span>
+              <div class="metric-bar"><div class="metric-bar-fill" style="width:78%;background:var(--cyan);"></div></div>
+              <span class="metric-value" style="color:var(--cyan);">78%</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Driver Satisfaction</span>
+              <div class="metric-bar"><div class="metric-bar-fill" style="width:92%;background:var(--purple);"></div></div>
+              <span class="metric-value" style="color:var(--purple);">4.6★</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Fuel Efficiency</span>
+              <div class="metric-bar"><div class="metric-bar-fill" style="width:71%;background:var(--amber);"></div></div>
+              <span class="metric-value" style="color:var(--amber);">71%</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Customer Rating</span>
+              <div class="metric-bar"><div class="metric-bar-fill" style="width:94%;background:var(--green);"></div></div>
+              <span class="metric-value" style="color:var(--green);">4.8★</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Incident Rate</span>
+              <div class="metric-bar"><div class="metric-bar-fill" style="width:8%;background:var(--red);"></div></div>
+              <span class="metric-value" style="color:var(--red);">0.8%</span>
+            </div>
+            <div class="metric-row" style="border-bottom:none;">
+              <span class="metric-label">Cost Efficiency</span>
+              <div class="metric-bar"><div class="metric-bar-fill" style="width:83%;background:var(--cyan);"></div></div>
+              <span class="metric-value" style="color:var(--cyan);">83%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-xl-4">
+          <div class="glass-card p-3">
+            <div class="section-title mb-3">Revenue Tracking</div>
+            <div class="chart-wrap" style="height:200px;">
+              <canvas id="chart-revenue"></canvas>
+            </div>
+            <div class="row g-2 mt-2">
+              <div class="col-6 text-center">
+                <div class="label-xs">This Month</div>
+                <div style="font-family:var(--font-display);font-size:1.3rem;font-weight:700;color:var(--green);">₹2.84M</div>
+              </div>
+              <div class="col-6 text-center">
+                <div class="label-xs">vs Last Month</div>
+                <div style="font-family:var(--font-display);font-size:1.3rem;font-weight:700;color:var(--cyan);">+12.4%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-4">
+          <div class="glass-card p-3">
+            <div class="section-title mb-3">Fleet Efficiency Charts</div>
+            <div class="chart-wrap" style="height:200px;">
+              <canvas id="chart-efficiency"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-4">
+          <div class="glass-card p-3">
+            <div class="section-title mb-3">Top Performers</div>
+            <div id="top-performers">
+              <!-- JS populated -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     NOTIFICATIONS SCREEN
+============================================ -->
+<div class="screen" id="screen-notifications">
+  <div class="main-wrapper" style="width:100%;">
+    <div class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+      <div class="topbar-title">Notifications & Alerts <span>/ Real-time Updates</span></div>
+      <div class="topbar-actions">
+        <button class="btn-ghost" style="padding:8px 16px;font-size:0.82rem;">Mark All Read</button>
+        <div class="time-display" id="clock7">00:00:00</div>
+      </div>
+    </div>
+    <div class="page-content">
+      <div class="row g-3">
+        <div class="col-xl-8">
+          <div class="glass-card p-3 mb-3">
+            <div class="d-flex gap-2 mb-3">
+              <button class="btn-cyan" style="padding:7px 16px;font-size:0.8rem;">All (24)</button>
+              <button class="btn-ghost" style="padding:7px 16px;font-size:0.8rem;">Critical (3)</button>
+              <button class="btn-ghost" style="padding:7px 16px;font-size:0.8rem;">Alerts (8)</button>
+              <button class="btn-ghost" style="padding:7px 16px;font-size:0.8rem;">Updates (13)</button>
+            </div>
+          </div>
+
+          <div class="notif-item unread">
+            <div class="notif-icon-wrap" style="background:var(--red-dim);color:var(--red);">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div class="notif-content">
+              <div class="notif-title">⚠️ Critical: Engine Temperature Alert</div>
+              <div class="notif-desc">Vehicle TF-011 is reporting abnormal engine temperature (102°C). Immediate inspection required. Driver Amir K. has been notified to pull over safely.</div>
+            </div>
+            <div class="notif-time">14:07</div>
+          </div>
+
+          <div class="notif-item unread">
+            <div class="notif-icon-wrap" style="background:var(--amber-dim);color:var(--amber);">
+              <i class="bi bi-geo-alt-fill"></i>
+            </div>
+            <div class="notif-content">
+              <div class="notif-title">Route Deviation Detected — TF-033</div>
+              <div class="notif-desc">Vehicle has deviated 2.4km from the assigned route near Banjara Hills. New optimal route has been calculated and pushed to driver device.</div>
+            </div>
+            <div class="notif-time">14:05</div>
+          </div>
+
+          <div class="notif-item unread">
+            <div class="notif-icon-wrap" style="background:var(--green-dim);color:var(--green);">
+              <i class="bi bi-check-circle-fill"></i>
+            </div>
+            <div class="notif-content">
+              <div class="notif-title">Delivery Completed — Order #8821</div>
+              <div class="notif-desc">TF-017 successfully delivered 4.2T cargo to Banjara Hills Hub. Customer signature collected. On-time delivery confirmed.</div>
+            </div>
+            <div class="notif-time">14:18</div>
+          </div>
+
+          <div class="notif-item">
+            <div class="notif-icon-wrap" style="background:var(--cyan-dim);color:var(--cyan);">
+              <i class="bi bi-arrow-repeat"></i>
+            </div>
+            <div class="notif-content">
+              <div class="notif-title">Route Batch Optimisation Complete</div>
+              <div class="notif-desc">AI engine has successfully optimised 28 delivery routes for today's fleet. Estimated fuel savings: 340L. Efficiency improved by 18%.</div>
+            </div>
+            <div class="notif-time">13:20</div>
+          </div>
+
+          <div class="notif-item">
+            <div class="notif-icon-wrap" style="background:rgba(124,92,191,0.15);color:var(--purple);">
+              <i class="bi bi-tools"></i>
+            </div>
+            <div class="notif-content">
+              <div class="notif-title">Scheduled Maintenance Reminder — TF-042</div>
+              <div class="notif-desc">Vehicle TF-042 is due for its 90,000km service in approximately 5,680km. Please schedule maintenance to avoid unplanned downtime.</div>
+            </div>
+            <div class="notif-time">09:00</div>
+          </div>
+
+          <div class="notif-item">
+            <div class="notif-icon-wrap" style="background:var(--green-dim);color:var(--green);">
+              <i class="bi bi-person-check-fill"></i>
+            </div>
+            <div class="notif-content">
+              <div class="notif-title">Driver Check-in — Morning Shift</div>
+              <div class="notif-desc">47 of 52 scheduled drivers have checked in for the morning shift. 5 drivers yet to confirm. Automated reminder SMS sent.</div>
+            </div>
+            <div class="notif-time">08:30</div>
+          </div>
+
+          <div class="notif-item">
+            <div class="notif-icon-wrap" style="background:var(--red-dim);color:var(--red);">
+              <i class="bi bi-fuel-pump-fill"></i>
+            </div>
+            <div class="notif-content">
+              <div class="notif-title">Low Fuel Warning — TF-019 & TF-027</div>
+              <div class="notif-desc">Vehicles TF-019 and TF-027 are below 15% fuel capacity. Nearest fuel station has been mapped. Drivers notified via in-cab system.</div>
+            </div>
+            <div class="notif-time">Yesterday</div>
+          </div>
+        </div>
+
+        <div class="col-xl-4">
+          <div class="glass-card p-3 mb-3">
+            <div class="section-title mb-3">Alert Summary</div>
+            <div class="row g-2">
+              <div class="col-6">
+                <div class="glass-card p-3 text-center" style="border-color:rgba(255,71,87,0.2);">
+                  <div style="font-family:var(--font-display);font-size:1.8rem;font-weight:800;color:var(--red);">3</div>
+                  <div class="label-xs" style="color:var(--red);">Critical</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="glass-card p-3 text-center" style="border-color:rgba(255,179,64,0.2);">
+                  <div style="font-family:var(--font-display);font-size:1.8rem;font-weight:800;color:var(--amber);">8</div>
+                  <div class="label-xs" style="color:var(--amber);">Warnings</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="glass-card p-3 text-center" style="border-color:rgba(0,212,255,0.2);">
+                  <div style="font-family:var(--font-display);font-size:1.8rem;font-weight:800;color:var(--cyan);">13</div>
+                  <div class="label-xs" style="color:var(--cyan);">Updates</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="glass-card p-3 text-center" style="border-color:rgba(0,232,122,0.2);">
+                  <div style="font-family:var(--font-display);font-size:1.8rem;font-weight:800;color:var(--green);">17</div>
+                  <div class="label-xs" style="color:var(--green);">Resolved</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card p-3">
+            <div class="section-title mb-3">Notification Settings</div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-label" style="font-size:0.85rem;">Critical Alerts</div>
+                <div class="settings-sub">Engine & safety warnings</div>
+              </div>
+              <label class="settings-toggle">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-label" style="font-size:0.85rem;">Route Changes</div>
+                <div class="settings-sub">Deviation & rerouting</div>
+              </div>
+              <label class="settings-toggle">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-label" style="font-size:0.85rem;">Delivery Updates</div>
+                <div class="settings-sub">Completed & delays</div>
+              </div>
+              <label class="settings-toggle">
+                <input type="checkbox" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="settings-row" style="border-bottom:none;">
+              <div>
+                <div class="settings-label" style="font-size:0.85rem;">Maintenance Reminders</div>
+                <div class="settings-sub">Service schedules</div>
+              </div>
+              <label class="settings-toggle">
+                <input type="checkbox">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     SETTINGS SCREEN
+============================================ -->
+<div class="screen" id="screen-settings">
+  <div class="main-wrapper" style="width:100%;">
+    <div class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+      <div class="topbar-title">Settings & Profile <span>/ Preferences</span></div>
+      <div class="topbar-actions">
+        <button class="btn-cyan" style="padding:8px 18px;font-size:0.82rem;">Save Changes</button>
+        <div class="time-display" id="clock8">00:00:00</div>
+      </div>
+    </div>
+    <div class="page-content">
+      <div class="row g-3">
+        <!-- Profile -->
+        <div class="col-xl-4">
+          <div class="glass-card p-4 text-center mb-3">
+            <div style="width:80px;height:80px;background:linear-gradient(135deg,var(--purple),var(--cyan));border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:1.8rem;font-weight:800;margin:0 auto 16px;">AK</div>
+            <div style="font-family:var(--font-display);font-size:1.1rem;font-weight:700;">Alex Kumar</div>
+            <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:4px;">Fleet Administrator</div>
+            <div style="font-family:var(--font-mono);font-size:0.75rem;color:var(--cyan);">admin@transitflow.io</div>
+            <div class="d-flex gap-2 justify-content-center mt-3">
+              <button class="btn-ghost" style="padding:7px 18px;font-size:0.8rem;"><i class="bi bi-pencil me-2"></i>Edit</button>
+              <button class="btn-ghost" style="padding:7px 18px;font-size:0.8rem;"><i class="bi bi-upload me-2"></i>Photo</button>
+            </div>
+          </div>
+
+          <div class="glass-card p-3">
+            <div class="settings-section-title">Account Stats</div>
+            <div class="detail-row"><span class="detail-label">Role</span><span class="detail-value">Administrator</span></div>
+            <div class="detail-row"><span class="detail-label">Fleet Size</span><span class="detail-value" style="color:var(--cyan);">76 vehicles</span></div>
+            <div class="detail-row"><span class="detail-label">Member Since</span><span class="detail-value">Jan 2023</span></div>
+            <div class="detail-row" style="border-bottom:none;"><span class="detail-label">Last Login</span><span class="detail-value" style="font-family:var(--font-mono);font-size:0.78rem;">Today, 09:24 AM</span></div>
+          </div>
+        </div>
+
+        <!-- Settings panels -->
+        <div class="col-xl-8">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="glass-card p-3">
+                <div class="settings-section-title">Appearance</div>
+                <div class="settings-row">
+                  <div>
+                    <div class="settings-label">Dark Mode</div>
+                    <div class="settings-sub">Currently active</div>
+                  </div>
+                  <label class="settings-toggle">
+                    <input type="checkbox" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+                <div class="settings-row">
+                  <div>
+                    <div class="settings-label">Compact View</div>
+                    <div class="settings-sub">Denser layout</div>
+                  </div>
+                  <label class="settings-toggle">
+                    <input type="checkbox">
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+                <div class="settings-row" style="border-bottom:none;">
+                  <div>
+                    <div class="settings-label">Animations</div>
+                    <div class="settings-sub">GSAP transitions</div>
+                  </div>
+                  <label class="settings-toggle">
+                    <input type="checkbox" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="glass-card p-3">
+                <div class="settings-section-title">Notifications</div>
+                <div class="settings-row">
+                  <div>
+                    <div class="settings-label">Push Alerts</div>
+                    <div class="settings-sub">Real-time notifications</div>
+                  </div>
+                  <label class="settings-toggle">
+                    <input type="checkbox" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+                <div class="settings-row">
+                  <div>
+                    <div class="settings-label">Email Digest</div>
+                    <div class="settings-sub">Daily summary</div>
+                  </div>
+                  <label class="settings-toggle">
+                    <input type="checkbox" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+                <div class="settings-row" style="border-bottom:none;">
+                  <div>
+                    <div class="settings-label">SMS Alerts</div>
+                    <div class="settings-sub">Critical only</div>
+                  </div>
+                  <label class="settings-toggle">
+                    <input type="checkbox">
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="glass-card p-3">
+                <div class="settings-section-title">Fleet Settings</div>
+                <div class="settings-row">
+                  <div>
+                    <div class="settings-label">Auto Route AI</div>
+                    <div class="settings-sub">Automatic optimisation</div>
+                  </div>
+                  <label class="settings-toggle">
+                    <input type="checkbox" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+                <div class="settings-row">
+                  <div>
+                    <div class="settings-label">Geofencing</div>
+                    <div class="settings-sub">Zone boundary alerts</div>
+                  </div>
+                  <label class="settings-toggle">
+                    <input type="checkbox" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+                <div class="settings-row" style="border-bottom:none;">
+                  <div>
+                    <div class="settings-label">Driver Scoring</div>
+                    <div class="settings-sub">Behaviour analytics</div>
+                  </div>
+                  <label class="settings-toggle">
+                    <input type="checkbox" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="glass-card p-3">
+                <div class="settings-section-title">Security</div>
+                <div class="settings-row">
+                  <div>
+                    <div class="settings-label">Two-Factor Auth</div>
+                    <div class="settings-sub">Authenticator app</div>
+                  </div>
+                  <label class="settings-toggle">
+                    <input type="checkbox" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+                <div class="settings-row">
+                  <div>
+                    <div class="settings-label">Session Timeout</div>
+                    <div class="settings-sub">30 min inactivity</div>
+                  </div>
+                  <label class="settings-toggle">
+                    <input type="checkbox" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+                <div class="settings-row" style="border-bottom:none;">
+                  <div>
+                    <div class="settings-label">Audit Logging</div>
+                    <div class="settings-sub">All admin actions</div>
+                  </div>
+                  <label class="settings-toggle">
+                    <input type="checkbox" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <div class="glass-card p-3">
+                <div class="settings-section-title">Preferences</div>
+                <div class="row g-3">
+                  <div class="col-md-4">
+                    <div class="form-group mb-0">
+                      <label class="form-label">Timezone</label>
+                      <select class="form-input" style="cursor:pointer;">
+                        <option>IST — Asia/Kolkata (+5:30)</option>
+                        <option>UTC+0 — London</option>
+                        <option>EST — New York</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <div class="form-group mb-0">
+                      <label class="form-label">Distance Unit</label>
+                      <select class="form-input" style="cursor:pointer;">
+                        <option>Kilometres (km)</option>
+                        <option>Miles (mi)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <div class="form-group mb-0">
+                      <label class="form-label">Currency</label>
+                      <select class="form-input" style="cursor:pointer;">
+                        <option>INR — Indian Rupee (₹)</option>
+                        <option>USD — US Dollar ($)</option>
+                        <option>EUR — Euro (€)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     BOOTSTRAP JS
+============================================ -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+/* ============================================
+   APP STATE
+============================================ */
+let currentScreen = null;
+const screens = ['login','dashboard','tracking','routes','drivers','vehicles','analytics','notifications','settings'];
+
+/* ============================================
+   CLOCK
+============================================ */
+function updateClocks() {
+  const now = new Date();
+  const t = now.toLocaleTimeString('en-IN', { hour12: false });
+  document.querySelectorAll('[id^="clock"]').forEach(el => el.textContent = t);
+}
+setInterval(updateClocks, 1000);
+updateClocks();
+
+/* ============================================
+   NAVIGATION
+============================================ */
+function navigate(screen) {
+  if (currentScreen === screen) return;
+
+  // Update sidebar active state
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.screen === screen);
+  });
+
+  // Animate out current screen
+  const currentEl = currentScreen ? document.getElementById('screen-' + currentScreen) : null;
+  const nextEl = document.getElementById('screen-' + screen);
+
+  if (!nextEl) return;
+
+  // Close mobile sidebar
+  document.getElementById('sidebar').classList.remove('open');
+
+  if (currentEl) {
+    gsap.to(currentEl, {
+      opacity: 0, x: -20, duration: 0.25, ease: 'power2.in',
+      onComplete: () => {
+        currentEl.style.display = 'none';
+        currentEl.style.opacity = '';
+        showScreen(screen, nextEl);
+      }
+    });
+  } else {
+    showScreen(screen, nextEl);
+  }
+
+  currentScreen = screen;
+
+  // Init screen-specific things
+  setTimeout(() => initScreen(screen), 100);
+}
+
+function showScreen(screen, el) {
+  // Hide all
+  document.querySelectorAll('.screen').forEach(s => {
+    s.style.display = 'none';
+    s.classList.remove('active');
+  });
+
+  // Show sidebar for non-login screens
+  const sidebar = document.getElementById('sidebar');
+  if (screen === 'login') {
+    sidebar.style.display = 'none';
+    el.style.display = 'flex';
+    el.style.flexDirection = 'row';
+  } else {
+    sidebar.style.display = 'flex';
+    el.style.display = 'block';
+  }
+
+  el.classList.add('active');
+
+  gsap.fromTo(el, 
+    { opacity: 0, y: 16 }, 
+    { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out' }
+  );
+}
+
+function showDashboard() {
+  navigate('dashboard');
+}
+
+/* ============================================
+   SIDEBAR TOGGLE (mobile)
+============================================ */
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// Nav item clicks
+document.querySelectorAll('.nav-item[data-screen]').forEach(item => {
+  item.addEventListener('click', () => navigate(item.dataset.screen));
+});
+
+/* ============================================
+   PASSWORD TOGGLE
+============================================ */
+function togglePass() {
+  const input = document.getElementById('pass-input');
+  const icon = document.getElementById('pass-icon');
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.className = 'bi bi-eye';
+  } else {
+    input.type = 'password';
+    icon.className = 'bi bi-eye-slash';
+  }
+}
+
+/* ============================================
+   ANIMATED COUNTERS
+============================================ */
+function animateCounters(scope) {
+  const counters = (scope || document).querySelectorAll('.counter[data-target]');
+  counters.forEach(el => {
+    const target = parseInt(el.dataset.target);
+    gsap.fromTo(el, 
+      { innerText: 0 },
+      {
+        innerText: target, duration: 1.8, ease: 'power2.out',
+        snap: { innerText: 1 },
+        onUpdate: function() {
+          el.textContent = Math.round(this.targets()[0].innerText).toLocaleString();
+        }
+      }
+    );
+  });
+}
+
+/* ============================================
+   CHART DEFAULTS
+============================================ */
+Chart.defaults.color = 'rgba(255,255,255,0.4)';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+const chartInstances = {};
+
+function destroyChart(id) {
+  if (chartInstances[id]) {
+    chartInstances[id].destroy();
+    delete chartInstances[id];
+  }
+}
+
+/* ============================================
+   DASHBOARD CHARTS
+============================================ */
+function initDashboardCharts() {
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  
+  // Overview chart
+  destroyChart('chart-overview');
+  const ctx1 = document.getElementById('chart-overview');
+  if (!ctx1) return;
+  chartInstances['chart-overview'] = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: days,
+      datasets: [
+        {
+          label: 'Deliveries',
+          data: [210, 245, 198, 280, 265, 284, 190],
+          backgroundColor: 'rgba(0,212,255,0.25)',
+          borderColor: 'rgba(0,212,255,0.8)',
+          borderWidth: 1.5,
+          borderRadius: 4,
+          barPercentage: 0.6,
+        },
+        {
+          label: 'On-Time',
+          data: [195, 228, 185, 258, 240, 261, 172],
+          backgroundColor: 'rgba(0,232,122,0.2)',
+          borderColor: 'rgba(0,232,122,0.7)',
+          borderWidth: 1.5,
+          borderRadius: 4,
+          barPercentage: 0.6,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top', labels: { font: { size: 11 }, boxWidth: 12, padding: 16 } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+
+  // Fleet donut
+  destroyChart('chart-fleet-donut');
+  const ctx2 = document.getElementById('chart-fleet-donut');
+  if (!ctx2) return;
+  chartInstances['chart-fleet-donut'] = new Chart(ctx2, {
+    type: 'doughnut',
+    data: {
+      labels: ['Active', 'Idle', 'Offline', 'Maintenance'],
+      datasets: [{
+        data: [47, 8, 5, 16],
+        backgroundColor: ['rgba(0,232,122,0.8)','rgba(255,179,64,0.8)','rgba(255,71,87,0.8)','rgba(0,212,255,0.8)'],
+        borderColor: 'transparent',
+        hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '72%',
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  // Fuel chart
+  destroyChart('chart-fuel');
+  const ctx3 = document.getElementById('chart-fuel');
+  if (!ctx3) return;
+  chartInstances['chart-fuel'] = new Chart(ctx3, {
+    type: 'line',
+    data: {
+      labels: days,
+      datasets: [{
+        label: 'L/day',
+        data: [1920, 1780, 1840, 1960, 1820, 1847, 1680],
+        borderColor: '#ffb340',
+        backgroundColor: 'rgba(255,179,64,0.1)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 3,
+        pointBackgroundColor: '#ffb340',
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+/* ============================================
+   VEHICLE LIST DATA
+============================================ */
+const vehicleData = [
+  { id: 'TF-042', route: 'Sec\'bad → Banjara Hills', speed: '62 km/h', status: 'transit' },
+  { id: 'TF-017', route: 'Mehdipatnam → LB Nagar', speed: '48 km/h', status: 'active' },
+  { id: 'TF-031', route: 'Kukatpally → HITEC City', speed: '71 km/h', status: 'transit' },
+  { id: 'TF-009', route: 'Ameerpet — Waiting', speed: '0 km/h', status: 'idle' },
+  { id: 'TF-056', route: 'Dilsukhnagar → Uppal', speed: '55 km/h', status: 'transit' },
+];
+
+function renderVehicleList() {
+  const container = document.getElementById('vehicle-list');
+  if (!container) return;
+  container.innerHTML = vehicleData.map(v => `
+    <div class="vehicle-row" onclick="navigate('tracking')">
+      <div class="vehicle-icon">
+        <i class="bi bi-truck-front-fill" style="color:${v.status==='idle'?'var(--amber)':v.status==='active'?'var(--green)':'var(--cyan)'};"></i>
+      </div>
+      <div class="vehicle-info">
+        <div class="vehicle-id">${v.id}</div>
+        <div class="vehicle-route">${v.route}</div>
+      </div>
+      <div>
+        <span class="status-badge status-${v.status==='active'?'active':v.status==='idle'?'idle':'info'}" style="font-size:0.65rem;">
+          <span class="dot"></span>${v.status.toUpperCase()}
+        </span>
+      </div>
+      <div class="vehicle-speed">${v.speed}</div>
+    </div>
+  `).join('');
+}
+
+/* ============================================
+   DRIVER DATA
+============================================ */
+const driverData = [
+  { name: 'Raj Sharma', id: 'DRV-042', initials: 'RS', color: '#2563eb', status: 'active', deliveries: 1284, rating: 4.8, km: '84,320', vehicle: 'TF-042' },
+  { name: 'Priya Nair', id: 'DRV-017', initials: 'PN', color: '#7c3aed', status: 'active', deliveries: 962, rating: 4.9, km: '61,200', vehicle: 'TF-017' },
+  { name: 'Amir Khan', id: 'DRV-011', initials: 'AK', color: '#dc2626', status: 'offline', deliveries: 1108, rating: 4.6, km: '72,840', vehicle: 'TF-011' },
+  { name: 'Sunita Rao', id: 'DRV-031', initials: 'SR', color: '#059669', status: 'active', deliveries: 743, rating: 4.7, km: '48,910', vehicle: 'TF-031' },
+  { name: 'Vikram Das', id: 'DRV-056', initials: 'VD', color: '#0891b2', status: 'active', deliveries: 891, rating: 4.5, km: '56,430', vehicle: 'TF-056' },
+  { name: 'Meera Joshi', id: 'DRV-009', initials: 'MJ', color: '#d97706', status: 'idle', deliveries: 634, rating: 4.8, km: '39,760', vehicle: 'TF-009' },
+  { name: 'Arjun Singh', id: 'DRV-033', initials: 'AS', color: '#7c5cbf', status: 'active', deliveries: 1051, rating: 4.6, km: '68,200', vehicle: 'TF-033' },
+  { name: 'Kavya Pillai', id: 'DRV-024', initials: 'KP', color: '#16a34a', status: 'active', deliveries: 788, rating: 4.9, km: '51,440', vehicle: 'TF-024' },
+];
+
+function renderDriverCards() {
+  const container = document.getElementById('driver-cards');
+  if (!container) return;
+  container.innerHTML = driverData.map(d => `
+    <div class="col-xl-3 col-md-4 col-sm-6">
+      <div class="glass-card driver-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div class="driver-avatar" style="background:${d.color};">${d.initials}</div>
+          <span class="status-badge status-${d.status==='active'?'active':d.status==='idle'?'idle':'offline'}" style="font-size:0.65rem;">
+            <span class="dot"></span>${d.status.toUpperCase()}
+          </span>
+        </div>
+        <div class="driver-name">${d.name}</div>
+        <div class="driver-id">${d.id} · ${d.vehicle}</div>
+        <div class="mt-3">
+          <div class="driver-stat"><span>Deliveries</span><span>${d.deliveries.toLocaleString()}</span></div>
+          <div class="driver-stat"><span>Rating</span><span style="color:var(--amber);">★ ${d.rating}</span></div>
+          <div class="driver-stat"><span>Total KM</span><span>${d.km}</span></div>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn-ghost flex-fill" style="padding:6px;font-size:0.75rem;"><i class="bi bi-telephone"></i></button>
+          <button class="btn-ghost flex-fill" style="padding:6px;font-size:0.75rem;"><i class="bi bi-chat"></i></button>
+          <button class="btn-ghost flex-fill" style="padding:6px;font-size:0.75rem;"><i class="bi bi-person"></i></button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ============================================
+   DELIVERY SEQUENCE
+============================================ */
+function renderDeliverySeq() {
+  const stops = [
+    { label: 'Warehouse A', addr: 'Jeedimetla, Hyderabad', type: 'origin' },
+    { label: 'Stop 1 — Sec\'bad', addr: 'Station Rd, Secunderabad', type: 'stop' },
+    { label: 'Stop 2 — Banjara', addr: 'Road No.12, Banjara Hills', type: 'stop' },
+    { label: 'Stop 3 — Jubilee', addr: 'Jubilee Hills Check Post', type: 'stop' },
+    { label: 'Destination', addr: 'LB Nagar, Hyderabad', type: 'dest' },
+  ];
+  const c = document.getElementById('delivery-seq');
+  if (!c) return;
+  c.innerHTML = stops.map((s, i) => `
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;${i < stops.length-1 ? 'border-bottom:1px solid var(--border);' : ''}">
+      <div style="width:22px;height:22px;border-radius:50%;background:${s.type==='origin'?'var(--cyan-dim)':s.type==='dest'?'var(--green-dim)':'var(--glass)'};border:1px solid ${s.type==='origin'?'var(--cyan)':s.type==='dest'?'var(--green)':'var(--border)'};display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:0.65rem;color:${s.type==='origin'?'var(--cyan)':s.type==='dest'?'var(--green)':'var(--text-muted)'};flex-shrink:0;">${i+1}</div>
+      <div>
+        <div style="font-size:0.8rem;font-weight:500;">${s.label}</div>
+        <div style="font-size:0.7rem;color:var(--text-muted);">${s.addr}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ============================================
+   ANALYTICS CHARTS
+============================================ */
+function initAnalyticsCharts() {
+  const months = ['Jan','Feb','Mar','Apr','May','Jun'];
+
+  destroyChart('chart-delivery');
+  const c1 = document.getElementById('chart-delivery');
+  if (c1) chartInstances['chart-delivery'] = new Chart(c1, {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'Total', data: [5820,6140,5980,6780,7240,7840], backgroundColor: 'rgba(0,212,255,0.3)', borderColor: '#00d4ff', borderWidth: 1.5, borderRadius: 4, barPercentage: 0.6 },
+        { label: 'On-Time', data: [5100,5480,5260,5900,6340,6840], backgroundColor: 'rgba(0,232,122,0.25)', borderColor: '#00e87a', borderWidth: 1.5, borderRadius: 4, barPercentage: 0.6 }
+      ]
+    },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'top', labels:{ font:{size:11}, boxWidth:12, padding:16 } } },
+      scales:{ x:{ grid:{display:false}, ticks:{font:{size:11}} }, y:{ grid:{color:'rgba(255,255,255,0.05)'}, ticks:{font:{size:11}} } }
+    }
+  });
+
+  destroyChart('chart-revenue');
+  const c2 = document.getElementById('chart-revenue');
+  if (c2) chartInstances['chart-revenue'] = new Chart(c2, {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [{ label: 'Revenue (₹M)', data: [1.8, 2.1, 1.95, 2.4, 2.65, 2.84], borderColor: '#00e87a', backgroundColor: 'rgba(0,232,122,0.1)', fill:true, tension:0.4, pointRadius:4, pointBackgroundColor:'#00e87a', borderWidth:2 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ x:{grid:{display:false}, ticks:{font:{size:10}}}, y:{grid:{color:'rgba(255,255,255,0.04)'}, ticks:{font:{size:10},callback:v=>'₹'+v+'M'}} }
+    }
+  });
+
+  destroyChart('chart-efficiency');
+  const c3 = document.getElementById('chart-efficiency');
+  if (c3) chartInstances['chart-efficiency'] = new Chart(c3, {
+    type: 'radar',
+    data: {
+      labels: ['Fuel','Speed','Safety','OnTime','Load','Routes'],
+      datasets: [{
+        label: 'Fleet Score', data: [71, 88, 94, 87, 82, 79],
+        borderColor: '#00d4ff', backgroundColor: 'rgba(0,212,255,0.15)',
+        pointBackgroundColor: '#00d4ff', borderWidth: 2, pointRadius: 4
+      }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ r:{ grid:{color:'rgba(255,255,255,0.08)'}, ticks:{display:false}, pointLabels:{font:{size:10}} } }
+    }
+  });
+
+  // Top performers
+  const tp = document.getElementById('top-performers');
+  if (tp) {
+    tp.innerHTML = driverData.slice(0,5).sort((a,b) => b.rating - a.rating).map((d, i) => `
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;${i<4?'border-bottom:1px solid var(--border);':''}">
+        <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);width:16px;">#${i+1}</div>
+        <div class="driver-avatar" style="width:32px;height:32px;font-size:0.75rem;background:${d.color};">${d.initials}</div>
+        <div style="flex:1;">
+          <div style="font-size:0.82rem;font-weight:500;">${d.name}</div>
+          <div style="font-size:0.72rem;color:var(--text-muted);">${d.deliveries} deliveries</div>
+        </div>
+        <div style="font-family:var(--font-mono);font-size:0.82rem;color:var(--amber);">★ ${d.rating}</div>
+      </div>
+    `).join('');
+  }
+}
+
+/* ============================================
+   GPS CHART
+============================================ */
+function initVehicleCharts() {
+  destroyChart('chart-gps');
+  const c = document.getElementById('chart-gps');
+  if (!c) return;
+  const hours = Array.from({length:24}, (_,i)=>`${String(i).padStart(2,'0')}:00`);
+  const speed = [0,0,0,0,0,0,18,42,68,74,72,55,62,70,68,58,72,64,48,32,0,0,0,0];
+  chartInstances['chart-gps'] = new Chart(c, {
+    type: 'line',
+    data: {
+      labels: hours,
+      datasets: [{ label: 'Speed (km/h)', data: speed, borderColor: '#00d4ff', backgroundColor: 'rgba(0,212,255,0.1)', fill:true, tension:0.4, pointRadius:0, borderWidth:2 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ x:{grid:{display:false}, ticks:{font:{size:9}, maxTicksLimit:8}}, y:{grid:{color:'rgba(255,255,255,0.04)'}, ticks:{font:{size:9}, callback:v=>v+'km/h'}} }
+    }
+  });
+}
+
+/* ============================================
+   ROUTE COMPARISON CHART
+============================================ */
+function initRouteCharts() {
+  destroyChart('chart-routes');
+  const c = document.getElementById('chart-routes');
+  if (!c) return;
+  chartInstances['chart-routes'] = new Chart(c, {
+    type: 'bar',
+    data: {
+      labels: ['Distance (km)', 'Time (min)', 'Fuel Cost (₹×10)', 'Stops'],
+      datasets: [
+        { label: 'Route A — Optimal', data: [42, 78, 17.6, 4], backgroundColor: 'rgba(0,212,255,0.7)', borderRadius: 4, barPercentage: 0.6 },
+        { label: 'Route B — Fastest', data: [38, 58, 21.5, 2], backgroundColor: 'rgba(255,179,64,0.6)', borderRadius: 4, barPercentage: 0.6 },
+        { label: 'Route C — Eco', data: [51, 102, 16.1, 5], backgroundColor: 'rgba(0,232,122,0.55)', borderRadius: 4, barPercentage: 0.6 }
+      ]
+    },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'top', labels:{font:{size:10}, boxWidth:10, padding:12} } },
+      scales:{ x:{grid:{display:false}, ticks:{font:{size:11}}}, y:{grid:{color:'rgba(255,255,255,0.05)'}, ticks:{font:{size:10}}} }
+    }
+  });
+}
+
+/* ============================================
+   SCREEN INIT
+============================================ */
+function initScreen(screen) {
+  switch(screen) {
+    case 'dashboard':
+      animateCounters(document.getElementById('screen-dashboard'));
+      setTimeout(initDashboardCharts, 200);
+      renderVehicleList();
+      break;
+    case 'analytics':
+      animateCounters(document.getElementById('screen-analytics'));
+      setTimeout(initAnalyticsCharts, 200);
+      break;
+    case 'drivers':
+      renderDriverCards();
+      animateCounters(document.getElementById('screen-drivers'));
+      break;
+    case 'routes':
+      renderDeliverySeq();
+      animateCounters(document.getElementById('screen-routes'));
+      setTimeout(initRouteCharts, 200);
+      break;
+    case 'vehicles':
+      setTimeout(initVehicleCharts, 200);
+      break;
+    case 'tracking':
+      // Animate vehicle markers
+      gsap.fromTo('.vehicle-marker', 
+        { scale: 0, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.5, stagger: 0.1, ease: 'back.out(1.7)' }
+      );
+      break;
+  }
+}
+
+/* ============================================
+   SPLASH SCREEN SEQUENCE
+============================================ */
+function runSplash() {
+  const fill = document.getElementById('splash-fill');
+  const status = document.getElementById('splash-status');
+  const messages = [
+    'Initializing systems...',
+    'Loading fleet database...',
+    'Connecting GPS network...',
+    'Syncing route data...',
+    'Calibrating analytics...',
+    'TransitFlow ready.',
+  ];
+
+  // GSAP splash logo entrance
+  gsap.fromTo('#splash-logo', { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.8, ease: 'back.out(1.5)' });
+
+  let progress = 0;
+  let msgIdx = 0;
+  const interval = setInterval(() => {
+    progress += Math.random() * 18 + 4;
+    if (progress >= 100) progress = 100;
+    fill.style.width = progress + '%';
+
+    // Update status message
+    const newIdx = Math.min(Math.floor(progress / 18), messages.length - 1);
+    if (newIdx !== msgIdx) {
+      msgIdx = newIdx;
+      gsap.fromTo(status, { opacity: 0 }, { opacity: 1, duration: 0.4 });
+      status.textContent = messages[msgIdx];
+    }
+
+    if (progress >= 100) {
+      clearInterval(interval);
+      setTimeout(() => {
+        // Exit splash
+        gsap.to('#splash-screen', {
+          opacity: 0, scale: 1.05, duration: 0.7, ease: 'power2.in',
+          onComplete: () => {
+            document.getElementById('splash-screen').style.display = 'none';
+            navigate('login');
+          }
+        });
+      }, 500);
+    }
+  }, 80);
+}
+
+/* ============================================
+   LIVE VEHICLE TRACKING ANIMATION
+============================================ */
+function startVehicleMotion() {
+  const markers = document.querySelectorAll('.vehicle-marker');
+  markers.forEach((m, i) => {
+    const anim = () => {
+      const dx = (Math.random() - 0.5) * 2;
+      const dy = (Math.random() - 0.5) * 2;
+      const dur = 3 + Math.random() * 4;
+      gsap.to(m, {
+        x: '+=' + dx + '%',
+        y: '+=' + dy + '%',
+        duration: dur,
+        ease: 'sine.inOut',
+        onComplete: anim
+      });
+    };
+    setTimeout(anim, i * 800);
+  });
+}
+
+/* ============================================
+   KEYBOARD SHORTCUT
+============================================ */
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.getElementById('sidebar').classList.remove('open');
+  }
+});
+
+/* ============================================
+   INIT
+============================================ */
+window.addEventListener('DOMContentLoaded', () => {
+  runSplash();
+  setTimeout(startVehicleMotion, 3000);
+});
+</script>
+</body>
+</html>

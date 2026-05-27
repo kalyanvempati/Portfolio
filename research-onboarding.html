@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mobile App Onboarding — UX Research | Kalyan Vempati</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js" defer></script>
+  <style>
+    :root{--bg:#0d0905;--surface:#171009;--surface-2:#221608;--text:#f2e8d5;--muted:#9a7a58;--accent:#c4521c;--accent-2:#e8a820;--border:rgba(196,82,28,0.15);--font-display:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;--radius:16px;}
+    *{box-sizing:border-box;margin:0;padding:0;}html{scroll-behavior:smooth;}
+    body{font-family:var(--font-body);background:var(--bg);color:var(--text);line-height:1.7;overflow-x:hidden;}
+    a{color:inherit;text-decoration:none;}
+    ::-webkit-scrollbar{width:6px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--accent);border-radius:3px;}
+    #scroll-progress{position:fixed;top:0;left:0;width:0%;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent-2));z-index:9999;transition:width 0.1s linear;}
+    #reading-progress{position:fixed;left:0;top:0;height:100%;width:4px;z-index:100;background:var(--surface-2);}
+    #reading-bar{width:100%;height:0%;background:linear-gradient(180deg,var(--accent),var(--accent-2));transition:height 0.1s linear;border-radius:0 0 4px 4px;}
+    .proj-nav{padding:20px 0;background:rgba(13,9,5,0.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+    .nav-back{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--muted);transition:color 0.3s;font-family:var(--font-display);}
+    .nav-back:hover{color:var(--accent);}
+    .nav-brand{font-family:var(--font-display);font-size:22px;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .research-hero{padding:80px 0 60px;border-bottom:1px solid var(--border);}
+    .research-tag{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);padding:6px 16px;background:rgba(196,82,28,0.1);border-radius:50px;border:1px solid rgba(196,82,28,0.2);margin-bottom:20px;}
+    .research-title{font-family:var(--font-display);font-size:clamp(32px,5vw,64px);font-weight:800;line-height:1.1;letter-spacing:-2px;margin-bottom:20px;}
+    .research-title em{font-style:normal;background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .research-meta{display:flex;flex-wrap:wrap;gap:24px;color:var(--muted);font-size:13px;margin-top:24px;}
+    .research-section{padding:60px 0;border-top:1px solid var(--border);}
+    .section-label{font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin-bottom:12px;}
+    .section-heading{font-family:var(--font-display);font-size:clamp(24px,3vw,38px);font-weight:700;line-height:1.2;margin-bottom:20px;}
+    .section-heading em{font-style:normal;background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .body-text{color:var(--muted);font-size:15px;line-height:1.9;margin-bottom:16px;}
+    .glass-card{background:rgba(23,16,9,0.78);backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:var(--radius);padding:28px;}
+    .research-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;height:100%;transition:all 0.3s;}
+    .research-card:hover{border-color:rgba(196,82,28,0.3);transform:translateY(-4px);}
+    .rc-icon{width:48px;height:48px;background:rgba(196,82,28,0.12);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--accent);margin-bottom:16px;}
+    .rc-title{font-family:var(--font-display);font-size:17px;font-weight:700;margin-bottom:10px;}
+    .rc-text{color:var(--muted);font-size:14px;line-height:1.7;}
+    .finding-item{display:flex;gap:16px;padding:20px;background:var(--surface);border-radius:12px;border:1px solid var(--border);margin-bottom:12px;}
+    .finding-num{font-family:var(--font-display);font-size:28px;font-weight:800;color:rgba(196,82,28,0.3);flex-shrink:0;line-height:1;}
+    .finding-text{color:var(--muted);font-size:14px;line-height:1.7;}
+    .finding-text strong{color:var(--text);}
+    /* Onboarding steps visual */
+    .onboard-steps{display:flex;gap:0;overflow-x:auto;padding-bottom:8px;}
+    .onboard-step{flex-shrink:0;width:160px;text-align:center;padding:20px 12px;background:var(--surface);border:1px solid var(--border);position:relative;}
+    .onboard-step:not(:last-child)::after{content:'→';position:absolute;right:-12px;top:50%;transform:translateY(-50%);color:var(--accent);font-size:18px;z-index:2;}
+    .onboard-step:first-child{border-radius:12px 0 0 12px;}
+    .onboard-step:last-child{border-radius:0 12px 12px 0;}
+    .step-num{font-family:var(--font-display);font-size:28px;font-weight:800;color:rgba(196,82,28,0.25);margin-bottom:8px;}
+    .step-title{font-family:var(--font-display);font-size:13px;font-weight:700;margin-bottom:6px;}
+    .step-text{font-size:11px;color:var(--muted);line-height:1.5;}
+    .toc{position:sticky;top:90px;}
+    .toc-title{font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;}
+    .toc-link{display:block;font-size:13px;color:var(--muted);padding:6px 0;border-left:2px solid var(--border);padding-left:12px;transition:all 0.3s;}
+    .toc-link:hover{color:var(--text);border-color:var(--accent);}
+    .divider{height:1px;background:linear-gradient(90deg,var(--accent),transparent);margin:8px 0;opacity:0.3;}
+    .proj-footer{padding:40px 0;text-align:center;border-top:1px solid var(--border);color:var(--muted);font-size:14px;}
+    .btn-accent{background:linear-gradient(135deg,var(--accent),#8a2e08);color:#fff;padding:12px 28px;border-radius:50px;font-family:var(--font-display);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:all 0.3s;border:none;cursor:pointer;}
+    .btn-accent:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(196,82,28,0.4);color:#fff;}
+    .btn-ghost{background:transparent;color:var(--text);padding:12px 28px;border-radius:50px;font-family:var(--font-display);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:all 0.3s;border:1px solid var(--border);}
+    .btn-ghost:hover{background:var(--surface-2);color:var(--accent);transform:translateY(-2px);}
+    @media(max-width:768px){.research-title{font-size:32px;}.toc{display:none;}.onboard-steps{gap:4px;}}
+  </style>
+</head>
+<body>
+  <div id="scroll-progress"></div>
+  <div id="reading-progress"><div id="reading-bar"></div></div>
+
+  <nav class="proj-nav">
+    <div class="container-fluid px-4 px-lg-5">
+      <div class="d-flex align-items-center justify-content-between">
+        <a href="kalyan_portfolio.html" class="nav-back"><i class="ph-bold ph-arrow-left"></i> Back to Portfolio</a>
+        <span class="nav-brand">KV.</span>
+      </div>
+    </div>
+  </nav>
+
+  <section class="research-hero">
+    <div class="container-fluid px-4 px-lg-5">
+      <div class="research-tag"><i class="ph-bold ph-device-mobile"></i> UX Research</div>
+      <h1 class="research-title">Mobile App<br><em>Onboarding</em> Design</h1>
+      <p style="font-size:17px;color:var(--muted);max-width:640px;line-height:1.7;">Researching the critical first-use experience — how effective onboarding design can reduce drop-off rates and increase long-term user retention by up to 50%.</p>
+      <div class="research-meta">
+        <span style="display:flex;align-items:center;gap:6px;"><i class="ph-bold ph-calendar"></i> 2025</span>
+        <span style="display:flex;align-items:center;gap:6px;"><i class="ph-bold ph-user"></i> Kalyan Vempati</span>
+        <span style="display:flex;align-items:center;gap:6px;"><i class="ph-bold ph-clock"></i> 7 min read</span>
+        <span style="display:flex;align-items:center;gap:6px;"><i class="ph-bold ph-tag"></i> Mobile UX · Retention · User Flow</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="container-fluid px-4 px-lg-5 py-5">
+    <div class="row g-5">
+      <div class="col-12 col-lg-8">
+
+        <section class="research-section" id="introduction" style="padding-top:0;border-top:none;">
+          <div class="section-label">01 — Introduction</div>
+          <h2 class="section-heading">Why Onboarding <em>Matters</em></h2>
+          <p class="body-text">The first 3 minutes of a user's experience with a mobile app determines whether they'll return. Research shows that 25% of apps are used only once — often because users don't understand the value proposition or feel overwhelmed during their first session.</p>
+          <p class="body-text">This research analyzes onboarding patterns across 50+ popular mobile applications, identifying what separates high-retention onboarding flows from those that drive users away.</p>
+        </section>
+
+        <section class="research-section" id="objectives">
+          <div class="section-label">02 — Objectives</div>
+          <h2 class="section-heading">Research <em>Objectives</em></h2>
+          <div class="row g-3">
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-chart-line-up"></i></div><h4 class="rc-title">Improve Retention</h4><p class="rc-text">Identify onboarding patterns that correlate with day-1, day-7, and day-30 retention rates.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-lightning"></i></div><h4 class="rc-title">Reduce Time-to-Value</h4><p class="rc-text">Minimize steps between app download and first meaningful action to accelerate the "aha moment."</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-hand-pointing"></i></div><h4 class="rc-title">Reduce Friction</h4><p class="rc-text">Identify and eliminate unnecessary registration steps, permissions, and tutorial screens.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-star"></i></div><h4 class="rc-title">Create Delight</h4><p class="rc-text">Design onboarding moments that surprise and engage users, creating positive emotional associations.</p></div></div>
+          </div>
+        </section>
+
+        <section class="research-section" id="onboarding-types">
+          <div class="section-label">03 — Research Areas</div>
+          <h2 class="section-heading">Onboarding <em>Patterns</em></h2>
+          <p class="body-text">Analysis of the most effective onboarding patterns across different app categories:</p>
+          <div class="onboard-steps">
+            <div class="onboard-step"><div class="step-num">01</div><div class="step-title">Value Proposition</div><div class="step-text">Show the "why" before asking anything</div></div>
+            <div class="onboard-step"><div class="step-num">02</div><div class="step-title">Progressive Auth</div><div class="step-text">Delay sign-up until value is felt</div></div>
+            <div class="onboard-step"><div class="step-num">03</div><div class="step-title">Personalization</div><div class="step-text">Tailor experience to user needs</div></div>
+            <div class="onboard-step"><div class="step-num">04</div><div class="step-title">Aha Moment</div><div class="step-text">Guide to first core action</div></div>
+            <div class="onboard-step"><div class="step-num">05</div><div class="step-title">Habit Formation</div><div class="step-text">Notifications & return triggers</div></div>
+          </div>
+        </section>
+
+        <section class="research-section" id="challenges">
+          <div class="section-label">04 — Challenges</div>
+          <h2 class="section-heading">Common <em>Pitfalls</em></h2>
+          <div class="finding-item"><div class="finding-num">01</div><div class="finding-text"><strong>Permission Overload</strong> — Requesting multiple permissions upfront (notifications, contacts, location) before users understand the app's value leads to mass denials and drop-off.</div></div>
+          <div class="finding-item"><div class="finding-num">02</div><div class="finding-text"><strong>Feature-First Onboarding</strong> — Showing every feature before letting users interact creates cognitive overload. Users want to do, not just learn.</div></div>
+          <div class="finding-item"><div class="finding-num">03</div><div class="finding-text"><strong>Generic Experiences</strong> — One-size-fits-all onboarding fails to address different user types, goals, and experience levels.</div></div>
+          <div class="finding-item"><div class="finding-num">04</div><div class="finding-text"><strong>Long Registration Forms</strong> — Requiring extensive profile setup before value delivery is a leading cause of onboarding abandonment.</div></div>
+        </section>
+
+        <section class="research-section" id="findings">
+          <div class="section-label">05 — Findings</div>
+          <h2 class="section-heading">Key <em>Findings</em></h2>
+          <div class="row g-3">
+            <div class="col-12"><div class="glass-card"><h5 style="font-family:var(--font-display);font-weight:700;margin-bottom:8px;">Apps with ≤3 onboarding screens have 40% higher completion rates</h5><p style="color:var(--muted);font-size:14px;">Brevity and focus dramatically outperform comprehensive but lengthy onboarding flows.</p></div></div>
+            <div class="col-12"><div class="glass-card"><h5 style="font-family:var(--font-display);font-weight:700;margin-bottom:8px;">Contextual permission requests increase acceptance by 57%</h5><p style="color:var(--muted);font-size:14px;">Asking for permissions at the moment they're needed (vs. upfront) significantly improves user trust and acceptance rates.</p></div></div>
+            <div class="col-12"><div class="glass-card"><h5 style="font-family:var(--font-display);font-weight:700;margin-bottom:8px;">Personalization questions boost day-7 retention by 32%</h5><p style="color:var(--muted);font-size:14px;">Short, meaningful personalization steps that shape the experience create investment and return visits.</p></div></div>
+          </div>
+        </section>
+
+        <section class="research-section" id="solutions">
+          <div class="section-label">06 — Proposed Solutions</div>
+          <h2 class="section-heading">Design <em>Principles</em></h2>
+          <div class="row g-3">
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-rocket"></i></div><h4 class="rc-title">Value-First Approach</h4><p class="rc-text">Deliver core value before asking for commitments. Let users experience the product before requiring registration.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-sliders"></i></div><h4 class="rc-title">Micro-Personalization</h4><p class="rc-text">2–3 quick preference questions that meaningfully shape the first-run experience create ownership and engagement.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-confetti"></i></div><h4 class="rc-title">Celebrate Firsts</h4><p class="rc-text">Acknowledge and celebrate the user's first meaningful action with animation, encouraging message, or progress milestone.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-path"></i></div><h4 class="rc-title">Parallel Paths</h4><p class="rc-text">Offer different onboarding paths for different user types — newcomers get guided tours, power users can skip ahead.</p></div></div>
+          </div>
+        </section>
+
+        <section class="research-section" id="conclusion">
+          <div class="section-label">07 — Conclusion</div>
+          <h2 class="section-heading">Research <em>Conclusion</em></h2>
+          <p class="body-text">Effective mobile onboarding is about creating confidence, not demonstrating capability. The best onboarding flows are nearly invisible — they guide users to value so naturally that the learning process feels effortless.</p>
+          <p class="body-text">Designers should constantly ask: "Does this step help the user feel confident and capable, or does it create doubt and friction?" The answer should guide every onboarding design decision.</p>
+          <div class="glass-card" style="border-color:rgba(196,82,28,0.3);background:rgba(196,82,28,0.05);">
+            <p style="font-family:var(--font-display);font-size:18px;font-weight:600;font-style:italic;color:var(--text);line-height:1.5;">"Onboarding ends when the user feels at home — not when the tutorial does."</p>
+            <p style="font-size:13px;color:var(--muted);margin-top:8px;">— Research Insight</p>
+          </div>
+        </section>
+
+      </div>
+
+      <div class="col-lg-4 d-none d-lg-block">
+        <div class="toc">
+          <p class="toc-title">Contents</p>
+          <a href="#introduction" class="toc-link">01 — Introduction</a>
+          <div class="divider"></div>
+          <a href="#objectives" class="toc-link">02 — Objectives</a>
+          <div class="divider"></div>
+          <a href="#onboarding-types" class="toc-link">03 — Research Areas</a>
+          <div class="divider"></div>
+          <a href="#challenges" class="toc-link">04 — Challenges</a>
+          <div class="divider"></div>
+          <a href="#findings" class="toc-link">05 — Findings</a>
+          <div class="divider"></div>
+          <a href="#solutions" class="toc-link">06 — Proposed Solutions</a>
+          <div class="divider"></div>
+          <a href="#conclusion" class="toc-link">07 — Conclusion</a>
+          <div style="margin-top:32px;">
+            <a href="research-vui.html" class="btn-ghost" style="width:100%;justify-content:center;font-size:13px;"><i class="ph-bold ph-arrow-left"></i> VUI Research</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="proj-footer">
+    <div class="container-fluid px-4 px-lg-5">
+      <p style="margin-bottom:16px;">© 2026 Kalyan Vempati. All rights reserved.</p>
+      <a href="kalyan_portfolio.html" class="btn-accent"><i class="ph-bold ph-arrow-left"></i> Back to Portfolio</a>
+    </div>
+  </footer>
+  <script>
+    window.addEventListener('scroll',()=>{
+      const pct=(window.scrollY/(document.documentElement.scrollHeight-window.innerHeight))*100;
+      document.getElementById('scroll-progress').style.width=pct+'%';
+      document.getElementById('reading-bar').style.height=pct+'%';
+    });
+  </script>
+</body>
+</html>

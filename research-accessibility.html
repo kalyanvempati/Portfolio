@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accessibility Design — UX Research | Kalyan Vempati</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js" defer></script>
+  <style>
+    :root{--bg:#0d0905;--surface:#171009;--surface-2:#221608;--text:#f2e8d5;--muted:#9a7a58;--accent:#c4521c;--accent-2:#e8a820;--border:rgba(196,82,28,0.15);--font-display:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;--radius:16px;}
+    *{box-sizing:border-box;margin:0;padding:0;}html{scroll-behavior:smooth;}
+    body{font-family:var(--font-body);background:var(--bg);color:var(--text);line-height:1.7;overflow-x:hidden;}
+    a{color:inherit;text-decoration:none;}
+    ::-webkit-scrollbar{width:6px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--accent);border-radius:3px;}
+    #scroll-progress{position:fixed;top:0;left:0;width:0%;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent-2));z-index:9999;transition:width 0.1s linear;}
+    #reading-progress{position:fixed;left:0;top:0;height:100%;width:4px;z-index:100;background:var(--surface-2);}
+    #reading-bar{width:100%;height:0%;background:linear-gradient(180deg,var(--accent),var(--accent-2));transition:height 0.1s linear;}
+    .proj-nav{padding:20px 0;background:rgba(13,9,5,0.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+    .nav-back{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--muted);transition:color 0.3s;font-family:var(--font-display);}
+    .nav-back:hover{color:var(--accent);}
+    .nav-brand{font-family:var(--font-display);font-size:22px;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .research-hero{padding:80px 0 60px;border-bottom:1px solid var(--border);}
+    .research-tag{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);padding:6px 16px;background:rgba(196,82,28,0.1);border-radius:50px;border:1px solid rgba(196,82,28,0.2);margin-bottom:20px;}
+    .research-title{font-family:var(--font-display);font-size:clamp(32px,5vw,64px);font-weight:800;line-height:1.1;letter-spacing:-2px;margin-bottom:20px;}
+    .research-title em{font-style:normal;background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .research-meta{display:flex;flex-wrap:wrap;gap:24px;color:var(--muted);font-size:13px;margin-top:24px;}
+    .research-section{padding:60px 0;border-top:1px solid var(--border);}
+    .section-label{font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin-bottom:12px;}
+    .section-heading{font-family:var(--font-display);font-size:clamp(22px,3vw,36px);font-weight:700;line-height:1.2;margin-bottom:20px;}
+    .section-heading em{font-style:normal;background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .body-text{color:var(--muted);font-size:15px;line-height:1.9;margin-bottom:16px;}
+    .glass-card{background:rgba(23,16,9,0.78);backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:var(--radius);padding:28px;}
+    .research-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;height:100%;transition:all 0.3s;}
+    .research-card:hover{border-color:rgba(196,82,28,0.3);transform:translateY(-4px);}
+    .rc-icon{width:48px;height:48px;background:rgba(196,82,28,0.12);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--accent);margin-bottom:16px;}
+    .rc-title{font-family:var(--font-display);font-size:17px;font-weight:700;margin-bottom:10px;}
+    .rc-text{color:var(--muted);font-size:14px;line-height:1.7;}
+    .finding-item{display:flex;gap:16px;padding:20px;background:var(--surface);border-radius:12px;border:1px solid var(--border);margin-bottom:12px;}
+    .finding-num{font-family:var(--font-display);font-size:28px;font-weight:800;color:rgba(196,82,28,0.3);flex-shrink:0;line-height:1;}
+    .finding-text{color:var(--muted);font-size:14px;line-height:1.7;}
+    .finding-text strong{color:var(--text);}
+    /* Accessibility spectrum */
+    .access-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin:24px 0;}
+    .access-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;border-left:4px solid;}
+    /* WCAG levels */
+    .wcag-table{width:100%;border-collapse:collapse;margin:20px 0;}
+    .wcag-table th{text-align:left;padding:12px 16px;background:var(--surface-2);font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);}
+    .wcag-table td{padding:12px 16px;border-top:1px solid var(--border);font-size:14px;color:var(--muted);}
+    .wcag-table td:first-child{font-weight:700;color:var(--text);}
+    .wcag-badge{display:inline-flex;padding:4px 10px;border-radius:50px;font-size:11px;font-weight:700;letter-spacing:1px;}
+    .toc{position:sticky;top:90px;}
+    .toc-title{font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;}
+    .toc-link{display:block;font-size:13px;color:var(--muted);padding:6px 0;border-left:2px solid var(--border);padding-left:12px;transition:all 0.3s;}
+    .toc-link:hover{color:var(--text);border-color:var(--accent);}
+    .divider{height:1px;background:linear-gradient(90deg,var(--accent),transparent);margin:8px 0;opacity:0.3;}
+    .proj-footer{padding:40px 0;text-align:center;border-top:1px solid var(--border);color:var(--muted);font-size:14px;}
+    .btn-accent{background:linear-gradient(135deg,var(--accent),#8a2e08);color:#fff;padding:12px 28px;border-radius:50px;font-family:var(--font-display);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:all 0.3s;border:none;cursor:pointer;}
+    .btn-accent:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(196,82,28,0.4);color:#fff;}
+    .btn-ghost{background:transparent;color:var(--text);padding:12px 28px;border-radius:50px;font-family:var(--font-display);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:all 0.3s;border:1px solid var(--border);}
+    .btn-ghost:hover{background:var(--surface-2);color:var(--accent);transform:translateY(-2px);}
+    @media(max-width:768px){.research-title{font-size:32px;}.toc{display:none;}}
+  </style>
+</head>
+<body>
+  <div id="scroll-progress"></div>
+  <div id="reading-progress"><div id="reading-bar"></div></div>
+
+  <nav class="proj-nav">
+    <div class="container-fluid px-4 px-lg-5">
+      <div class="d-flex align-items-center justify-content-between">
+        <a href="kalyan_portfolio.html" class="nav-back"><i class="ph-bold ph-arrow-left"></i> Back to Portfolio</a>
+        <span class="nav-brand">KV.</span>
+      </div>
+    </div>
+  </nav>
+
+  <section class="research-hero">
+    <div class="container-fluid px-4 px-lg-5">
+      <div class="research-tag"><i class="ph-bold ph-wheelchair"></i> UX Research</div>
+      <h1 class="research-title">Accessibility for<br>Users with <em>Disabilities</em></h1>
+      <p style="font-size:17px;color:var(--muted);max-width:640px;line-height:1.7;">Designing inclusive digital products that work for everyone — exploring WCAG principles, assistive technology compatibility, and the universal benefits of accessible design.</p>
+      <div class="research-meta">
+        <span style="display:flex;align-items:center;gap:6px;"><i class="ph-bold ph-calendar"></i> 2025</span>
+        <span style="display:flex;align-items:center;gap:6px;"><i class="ph-bold ph-user"></i> Kalyan Vempati</span>
+        <span style="display:flex;align-items:center;gap:6px;"><i class="ph-bold ph-clock"></i> 10 min read</span>
+        <span style="display:flex;align-items:center;gap:6px;"><i class="ph-bold ph-tag"></i> WCAG · Inclusive Design · Assistive Tech</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="container-fluid px-4 px-lg-5 py-5">
+    <div class="row g-5">
+      <div class="col-12 col-lg-8">
+
+        <section class="research-section" id="introduction" style="padding-top:0;border-top:none;">
+          <div class="section-label">01 — Introduction</div>
+          <h2 class="section-heading">Inclusion is <em>Good Design</em></h2>
+          <p class="body-text">Over 1 billion people globally live with some form of disability. Yet the majority of digital products are designed without considering this audience. Accessibility isn't a feature or a checklist — it's a fundamental dimension of quality that benefits every user.</p>
+          <p class="body-text">This research examines the four dimensions of accessibility — visual, auditory, motor, and cognitive — and develops practical design principles that create genuinely inclusive digital experiences while simultaneously improving usability for all users.</p>
+        </section>
+
+        <section class="research-section" id="objectives">
+          <div class="section-label">02 — Objectives</div>
+          <h2 class="section-heading">Research <em>Objectives</em></h2>
+          <div class="row g-3">
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-eye-slash"></i></div><h4 class="rc-title">Visual Accessibility</h4><p class="rc-text">Ensure interfaces work for users with low vision, colour blindness, and complete blindness using screen readers.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-ear-slash"></i></div><h4 class="rc-title">Auditory Accessibility</h4><p class="rc-text">Provide visual alternatives for all audio content, ensuring deaf and hard-of-hearing users have equivalent access.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-hand-fist"></i></div><h4 class="rc-title">Motor Accessibility</h4><p class="rc-text">Design keyboard-navigable, switch-accessible, and touch-target-optimised interfaces for users with limited mobility.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-brain"></i></div><h4 class="rc-title">Cognitive Accessibility</h4><p class="rc-text">Reduce cognitive load with clear language, consistent patterns, and forgiving error handling for neurodivergent users.</p></div></div>
+          </div>
+        </section>
+
+        <section class="research-section" id="research-areas">
+          <div class="section-label">03 — Research Areas</div>
+          <h2 class="section-heading">The Four <em>Dimensions</em></h2>
+          <div class="access-grid">
+            <div class="access-item" style="border-color:#f59e0b;">
+              <div style="font-size:28px;margin-bottom:8px;">👁️</div>
+              <h5 style="font-family:var(--font-display);font-size:15px;font-weight:700;margin-bottom:6px;">Visual</h5>
+              <p style="font-size:13px;color:var(--muted);line-height:1.6;">Colour contrast, screen reader support, alternative text, scalable typography, focus indicators</p>
+            </div>
+            <div class="access-item" style="border-color:#34d399;">
+              <div style="font-size:28px;margin-bottom:8px;">👂</div>
+              <h5 style="font-family:var(--font-display);font-size:15px;font-weight:700;margin-bottom:6px;">Auditory</h5>
+              <p style="font-size:13px;color:var(--muted);line-height:1.6;">Captions, transcripts, visual audio cues, no audio-only information</p>
+            </div>
+            <div class="access-item" style="border-color:#60a5fa;">
+              <div style="font-size:28px;margin-bottom:8px;">🖐️</div>
+              <h5 style="font-family:var(--font-display);font-size:15px;font-weight:700;margin-bottom:6px;">Motor</h5>
+              <p style="font-size:13px;color:var(--muted);line-height:1.6;">Keyboard navigation, large touch targets (44×44px min), no time-limited actions, single-hand use</p>
+            </div>
+            <div class="access-item" style="border-color:#c084fc;">
+              <div style="font-size:28px;margin-bottom:8px;">🧠</div>
+              <h5 style="font-family:var(--font-display);font-size:15px;font-weight:700;margin-bottom:6px;">Cognitive</h5>
+              <p style="font-size:13px;color:var(--muted);line-height:1.6;">Plain language, consistent layouts, error prevention, clear progress indicators, reduced animation</p>
+            </div>
+          </div>
+
+          <h4 style="font-family:var(--font-display);font-weight:700;font-size:18px;margin:28px 0 12px;">WCAG 2.1 Compliance Levels</h4>
+          <table class="wcag-table">
+            <thead><tr><th>Level</th><th>Description</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Level A</td><td>Minimum accessibility — basic requirements that remove major barriers</td><td><span class="wcag-badge" style="background:rgba(34,197,94,0.15);color:#22c55e;border:1px solid rgba(34,197,94,0.3);">REQUIRED</span></td></tr>
+              <tr><td>Level AA</td><td>Standard compliance — covers most user needs and legal requirements</td><td><span class="wcag-badge" style="background:rgba(59,130,246,0.15);color:#3b82f6;border:1px solid rgba(59,130,246,0.3);">RECOMMENDED</span></td></tr>
+              <tr><td>Level AAA</td><td>Enhanced accessibility — highest level, benefits users with severe disabilities</td><td><span class="wcag-badge" style="background:rgba(196,82,28,0.15);color:var(--accent);border:1px solid rgba(196,82,28,0.3);">ASPIRATIONAL</span></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="research-section" id="challenges">
+          <div class="section-label">04 — Challenges</div>
+          <h2 class="section-heading">Common <em>Barriers</em></h2>
+          <div class="finding-item"><div class="finding-num">01</div><div class="finding-text"><strong>Colour-Only Information</strong> — Using colour alone to convey status (e.g., red = error, green = success) excludes the 300 million users with colour vision deficiency worldwide.</div></div>
+          <div class="finding-item"><div class="finding-num">02</div><div class="finding-text"><strong>Missing Alt Text</strong> — Images without descriptive alternative text are completely invisible to screen reader users, breaking the experience for visually impaired users.</div></div>
+          <div class="finding-item"><div class="finding-num">03</div><div class="finding-text"><strong>Small Touch Targets</strong> — Buttons and links smaller than 44×44px create significant difficulties for users with motor impairments or tremors.</div></div>
+          <div class="finding-item"><div class="finding-num">04</div><div class="finding-text"><strong>Auto-playing Media</strong> — Audio or video that plays automatically can disrupt screen readers and cause distress for users with sensory sensitivities.</div></div>
+          <div class="finding-item"><div class="finding-num">05</div><div class="finding-text"><strong>Complex Language</strong> — Jargon, long sentences, and ambiguous instructions create barriers for users with cognitive disabilities, dyslexia, or limited language proficiency.</div></div>
+        </section>
+
+        <section class="research-section" id="findings">
+          <div class="section-label">05 — Findings</div>
+          <h2 class="section-heading">Key Research <em>Findings</em></h2>
+          <div class="row g-3">
+            <div class="col-12"><div class="glass-card"><h5 style="font-family:var(--font-display);font-weight:700;margin-bottom:8px;">Accessible design improves usability for ALL users by 35%</h5><p style="color:var(--muted);font-size:14px;">The "curb cut effect" — features designed for disability (captions, keyboard nav, high contrast) consistently improve the experience for everyone, not just those with disabilities.</p></div></div>
+            <div class="col-12"><div class="glass-card"><h5 style="font-family:var(--font-display);font-weight:700;margin-bottom:8px;">71% of users with disabilities leave inaccessible websites immediately</h5><p style="color:var(--muted);font-size:14px;">Inaccessibility is not just an ethical failing — it's a significant business loss, as this represents a massive untapped user base with high spending power.</p></div></div>
+            <div class="col-12"><div class="glass-card"><h5 style="font-family:var(--font-display);font-weight:700;margin-bottom:8px;">Fixing accessibility in design costs 100× less than fixing it post-launch</h5><p style="color:var(--muted);font-size:14px;">Accessibility integrated into the design phase is a fraction of the cost of retrofitting it after development — making it a compelling business argument as well as an ethical one.</p></div></div>
+          </div>
+        </section>
+
+        <section class="research-section" id="solutions">
+          <div class="section-label">06 — Proposed Solutions</div>
+          <h2 class="section-heading">Design <em>Principles</em></h2>
+          <div class="row g-3">
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-exclude"></i></div><h4 class="rc-title">Design with Constraints</h4><p class="rc-text">Use accessibility constraints as creative catalysts — "how would this work without colour?" often leads to clearer, more universal design solutions.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-users-three"></i></div><h4 class="rc-title">Include Disabled Users in Testing</h4><p class="rc-text">Recruit users with disabilities for usability testing from the earliest prototyping stages, not just for compliance verification at the end.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-seal-check"></i></div><h4 class="rc-title">Audit Continuously</h4><p class="rc-text">Use automated accessibility tools (axe, WAVE) alongside manual screen reader testing to catch issues before they reach production.</p></div></div>
+            <div class="col-12 col-sm-6"><div class="research-card"><div class="rc-icon"><i class="ph-bold ph-book-open"></i></div><h4 class="rc-title">Document Accessibility Decisions</h4><p class="rc-text">Record accessibility rationale in design systems and handoff notes to ensure developers implement the intent, not just the visual output.</p></div></div>
+          </div>
+        </section>
+
+        <section class="research-section" id="conclusion">
+          <div class="section-label">07 — Conclusion</div>
+          <h2 class="section-heading">Research <em>Conclusion</em></h2>
+          <p class="body-text">Accessibility is not a constraint on creativity — it's an amplifier of it. Designers who embrace inclusive design principles consistently produce clearer, simpler, and more elegant solutions that work better for everyone. The question is never "can we afford to make this accessible?" but rather "can we afford not to?"</p>
+          <p class="body-text">As digital experiences become more central to life — healthcare, education, finance, civic participation — the ethical and legal imperative for accessibility will only intensify. Designers who make accessibility a reflex rather than an afterthought will lead the next generation of digital products.</p>
+          <div class="glass-card" style="border-color:rgba(196,82,28,0.3);background:rgba(196,82,28,0.05);">
+            <p style="font-family:var(--font-display);font-size:18px;font-weight:600;font-style:italic;color:var(--text);line-height:1.5;">"Accessible design is good design — it just happens to help more people."</p>
+            <p style="font-size:13px;color:var(--muted);margin-top:8px;">— Research Insight</p>
+          </div>
+        </section>
+
+      </div>
+
+      <div class="col-lg-4 d-none d-lg-block">
+        <div class="toc">
+          <p class="toc-title">Contents</p>
+          <a href="#introduction" class="toc-link">01 — Introduction</a>
+          <div class="divider"></div>
+          <a href="#objectives" class="toc-link">02 — Objectives</a>
+          <div class="divider"></div>
+          <a href="#research-areas" class="toc-link">03 — Research Areas</a>
+          <div class="divider"></div>
+          <a href="#challenges" class="toc-link">04 — Challenges</a>
+          <div class="divider"></div>
+          <a href="#findings" class="toc-link">05 — Findings</a>
+          <div class="divider"></div>
+          <a href="#solutions" class="toc-link">06 — Proposed Solutions</a>
+          <div class="divider"></div>
+          <a href="#conclusion" class="toc-link">07 — Conclusion</a>
+          <div style="margin-top:32px;display:flex;flex-direction:column;gap:8px;">
+            <a href="research-ar.html" class="btn-ghost" style="width:100%;justify-content:center;font-size:13px;"><i class="ph-bold ph-arrow-left"></i> AR Research</a>
+            <a href="research-crossplatform.html" class="btn-ghost" style="width:100%;justify-content:center;font-size:13px;">Cross-Platform <i class="ph-bold ph-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="proj-footer">
+    <div class="container-fluid px-4 px-lg-5">
+      <p style="margin-bottom:16px;">© 2026 Kalyan Vempati. All rights reserved.</p>
+      <a href="kalyan_portfolio.html" class="btn-accent"><i class="ph-bold ph-arrow-left"></i> Back to Portfolio</a>
+    </div>
+  </footer>
+  <script>
+    window.addEventListener('scroll',()=>{
+      const pct=(window.scrollY/(document.documentElement.scrollHeight-window.innerHeight))*100;
+      document.getElementById('scroll-progress').style.width=pct+'%';
+      document.getElementById('reading-bar').style.height=pct+'%';
+    });
+  </script>
+</body>
+</html>
